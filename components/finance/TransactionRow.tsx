@@ -36,12 +36,12 @@ export const TransactionRow = React.memo(function TransactionRow({ transaction: 
       {(onDelete || onEdit) && (
         <div className="row-actions">
           {onEdit && (
-            <button className="icon-button" onClick={onEdit} aria-label="Edit transaksi">
+            <button type="button" className="icon-button" onClick={onEdit} aria-label="Edit transaksi">
               <Edit3 size={15} />
             </button>
           )}
           {onDelete && (
-            <button className="icon-button danger" onClick={onDelete} aria-label="Hapus transaksi">
+            <button type="button" className="icon-button danger" onClick={onDelete} aria-label="Hapus transaksi">
               <Trash2 size={15} />
             </button>
           )}

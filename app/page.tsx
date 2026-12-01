@@ -27,11 +27,12 @@ import { JsonLd } from '@/components/seo/JsonLd'
 
 export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [billingCycle, setBillingCycle] = useState<'annual' | 'monthly'>('annual')
 
   const faqs = [
     {
-      q: 'Apakah Cukupin™ benar-benar gratis?',
-      a: 'Ya, Cukupin™ 100% gratis digunakan tanpa biaya langganan, tanpa masa percobaan berbayar, dan tanpa fitur tersembunyi. Kamu bisa langsung menggunakan semua fitur tanpa batas.',
+      q: 'Apakah Cukupin™ gratis digunakan?',
+      a: 'Ya, fitur inti pencatatan transaksi harian, mode offline PWA, 2 akun rekening, dan ringkasan anggaran standar gratis selamanya (Rp 0). Jika membutuhkan rekening tanpa batas, target tabungan tak terbatas, dan ekspor laporan PDF/CSV rutin, kamu bisa upgrade ke Cukupin™ Pro (Rp 89.000/tahun) atau pakai opsi Pay-per-Export Rp 5.000/unduh.',
     },
     {
       q: 'Apakah Cukupin™ meminta akses ke rekening bank saya?',
@@ -66,6 +67,7 @@ export default function LandingPage() {
           <a href="#masalah" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Masalah</a>
           <a href="#fitur" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Fitur</a>
           <a href="#perbandingan" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Perbandingan</a>
+          <a href="#harga" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Harga</a>
           <a href="#faq" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Tanya Jawab</a>
         </nav>
         <div className="flex items-center gap-3">
@@ -369,7 +371,7 @@ export default function LandingPage() {
               <tbody className="divide-y divide-line/60">
                 <tr>
                   <th scope="row" className="p-4 font-semibold text-ink text-left">Biaya Aplikasi</th>
-                  <td className="p-4 text-green font-bold bg-green-soft/20">100% Gratis & Tanpa Iklan</td>
+                  <td className="p-4 text-green font-bold bg-green-soft/20">Freemium (Gratis / Pro Rp 89rb/thn)</td>
                   <td className="p-4 text-muted">Gratis dengan iklan atau langganan</td>
                   <td className="p-4 text-muted">Gratis</td>
                 </tr>
@@ -401,6 +403,209 @@ export default function LandingPage() {
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Tiers Section (Freemium + Pro + Pay-per-Export) */}
+      <section id="harga" className="border-t border-line/60 bg-[#FAFAF8] px-6 py-16 md:py-24">
+        <div className="mx-auto max-w-5xl">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">PILIHAN PAKET TRANSPARAN</p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
+              Mulai gratis selamanya, upgrade saat butuh lebih.
+            </h2>
+            <p className="mt-3 text-sm text-muted">
+              Tanpa iklan pop-up, tanpa jual data pribadi. Pilih paket yang paling pas dengan kebutuhan arus kasmu.
+            </p>
+
+            {/* Annual / Monthly Billing Toggle */}
+            <div className="mt-7 inline-flex items-center rounded-full border border-line bg-card p-1 shadow-xs" role="group" aria-label="Pilih periode penagihan">
+              <button
+                type="button"
+                onClick={() => setBillingCycle('annual')}
+                className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
+                  billingCycle === 'annual'
+                    ? 'bg-ink text-white shadow-xs'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <span>Tahunan</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  billingCycle === 'annual'
+                    ? 'bg-green text-white'
+                    : 'bg-green-soft text-green'
+                }`}>
+                  Hemat 38%
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                className={`rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
+                  billingCycle === 'monthly'
+                    ? 'bg-ink text-white shadow-xs'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                Bulanan
+              </button>
+            </div>
+          </div>
+
+          {/* 3-Card Pricing Matrix */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {/* Tier 1: Paket Free */}
+            <div className="flex flex-col rounded-[24px] border border-line bg-card p-6 sm:p-7 shadow-xs">
+              <div>
+                <h3 className="font-display text-xl font-bold text-ink">Paket Free</h3>
+                <p className="mt-1 text-xs text-muted">Untuk pencatatan harian pribadi &amp; pemula</p>
+              </div>
+
+              <div className="mt-6 pb-6 border-b border-line/60">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-numeric text-3xl sm:text-4xl font-bold tracking-tight text-ink">Rp 0</span>
+                  <span className="text-xs font-medium text-muted">/ selamanya</span>
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted">Tanpa kartu kredit &amp; tanpa iklan</p>
+              </div>
+
+              <ul className="mt-6 flex-1 space-y-3 text-xs text-ink">
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                  <span>Pencatatan transaksi harian tanpa batas (&lt;5 detik)</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                  <span>Mode Luring (Offline-First PWA)</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                  <span>Maksimal 2 akun rekening / dompet digital</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                  <span>5 kategori pengeluaran dinamis</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                  <span>Ringkasan anggaran bulanan standar</span>
+                </li>
+              </ul>
+
+              <Link
+                href="/auth/login"
+                className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-98"
+              >
+                Mulai Gratis
+              </Link>
+            </div>
+
+            {/* Tier 2: Cukupin™ Pro (Anchor Tier) */}
+            <div className="relative flex flex-col rounded-[24px] border-2 border-green bg-card p-6 sm:p-7 shadow-xl shadow-green/10">
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-green px-3.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm">
+                  <Sparkles size={11} /> Paling Populer
+                </span>
+              </div>
+
+              <div>
+                <h3 className="font-display text-xl font-bold text-ink">Cukupin™ Pro</h3>
+                <p className="mt-1 text-xs text-muted">Untuk first-jobbers, freelancer &amp; UMKM mikro</p>
+              </div>
+
+              <div className="mt-6 pb-6 border-b border-line/60">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-numeric text-3xl sm:text-4xl font-bold tracking-tight text-ink">
+                    {billingCycle === 'annual' ? 'Rp 7.416' : 'Rp 12.000'}
+                  </span>
+                  <span className="text-xs font-medium text-muted">/ bulan</span>
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-green">
+                  {billingCycle === 'annual'
+                    ? 'Ditagih Rp 89.000 / tahun (Hemat Rp 55.000)'
+                    : 'Ditagih bulanan, fleksibel berhenti kapan saja'}
+                </p>
+              </div>
+
+              <div className="mt-6 flex-1">
+                <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-green">
+                  Semua fitur Paket Free, plus:
+                </p>
+                <ul className="space-y-3 text-xs text-ink">
+                  <li className="flex items-start gap-2.5">
+                    <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                    <span>Akun rekening &amp; e-wallet <strong>tak terbatas</strong></span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                    <span>Target tabungan &amp; wishlist anti-impulsif tak terbatas</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                    <span>Ekspor pembukuan resmi <strong>PDF &amp; CSV</strong> tanpa batas</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                    <span>Kustomisasi kategori &amp; Rapor Finansial lengkap</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check size={15} className="mt-0.5 shrink-0 text-green" />
+                    <span>Sinkronisasi awan terenkripsi lintas perangkat</span>
+                  </li>
+                </ul>
+              </div>
+
+              <Link
+                href="/auth/login"
+                className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink text-xs font-bold !text-white shadow-md transition-all hover:bg-ink/90 active:scale-98"
+              >
+                <span>Pilih Cukupin™ Pro</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            {/* Tier 3: Pay-per-Export */}
+            <div className="flex flex-col rounded-[24px] border border-line bg-card p-6 sm:p-7 shadow-xs">
+              <div>
+                <h3 className="font-display text-xl font-bold text-ink">Pay-per-Export</h3>
+                <p className="mt-1 text-xs text-muted">Untuk kebutuhan ekspor laporan resmi sesekali</p>
+              </div>
+
+              <div className="mt-6 pb-6 border-b border-line/60">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-numeric text-3xl sm:text-4xl font-bold tracking-tight text-ink">Rp 5.000</span>
+                  <span className="text-xs font-medium text-muted">/ unduh</span>
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted">Bayar hanya saat butuh, tanpa langganan</p>
+              </div>
+
+              <ul className="mt-6 flex-1 space-y-3 text-xs text-ink">
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-blue" />
+                  <span>1x unduhan berkas laporan resmi (PDF atau CSV/Excel)</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-blue" />
+                  <span>Format rapi siap untuk pelaporan pajak (SPT) atau kredit</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-blue" />
+                  <span>Opsi fleksibel untuk seluruh pengguna Paket Free</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check size={15} className="mt-0.5 shrink-0 text-blue" />
+                  <span>Tanpa komitmen perpanjangan otomatis</span>
+                </li>
+              </ul>
+
+              <Link
+                href="/auth/login"
+                className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-98"
+              >
+                Coba Ekspor Laporan
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -531,6 +736,11 @@ export default function LandingPage() {
                 <li>
                   <a href="#perbandingan" className="text-muted hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded">
                     Perbandingan Jujur
+                  </a>
+                </li>
+                <li>
+                  <a href="#harga" className="text-muted hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded">
+                    Pilihan Paket
                   </a>
                 </li>
                 <li>

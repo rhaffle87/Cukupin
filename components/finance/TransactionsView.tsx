@@ -66,6 +66,8 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
   const [showPurgeModal, setShowPurgeModal] = useState(false)
   const [purgeConfirmation, setPurgeConfirmation] = useState('')
   const [isPurging, setIsPurging] = useState(false)
+  const [pendingDeleteTx, setPendingDeleteTx] = useState<Transaction | null>(null)
+  const [isDeletingTx, setIsDeletingTx] = useState(false)
   
   const [query, setQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState('')
@@ -318,9 +320,12 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
     toast.success('Backup data lengkap (JSON) berhasil diunduh.')
   }
 
-  async function remove(t: Transaction) {
-    if (!confirm('Hapus transaksi ini?')) return
+  function remove(t: Transaction) {
+    setPendingDeleteTx(t)
+  }
 
+  async function executeRemove(t: Transaction) {
+    setIsDeletingTx(true)
     const previous = data.transactions
     data.setTransactions(prev => prev.filter(item => item.id !== t.id))
 
@@ -330,6 +335,8 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
       const updated = localTxs.filter(item => item.id !== t.id)
       localStorage.setItem('cukupin_local_transactions', JSON.stringify(updated))
       toast.success('Transaksi dihapus.')
+      setIsDeletingTx(false)
+      setPendingDeleteTx(null)
       return
     }
 
@@ -342,10 +349,14 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
         payload: { id: t.id },
       })
       toast.info('Penghapusan disimpan dalam antrean offline.')
+      setIsDeletingTx(false)
+      setPendingDeleteTx(null)
       return
     }
 
     const result = await supabase.from('transactions').delete().eq('id', t.id)
+    setIsDeletingTx(false)
+    setPendingDeleteTx(null)
     if (result.error) {
       toast.error(result.error.message)
       data.setTransactions(previous)
@@ -965,6 +976,46 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
                 }`}
               >
                 {isPurging ? 'Memproses...' : 'Musnahkan Seluruh Data'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {pendingDeleteTx && (
+        <Modal
+          title="Hapus Transaksi"
+          onClose={() => { if (!isDeletingTx) setPendingDeleteTx(null) }}
+          className="max-w-md"
+        >
+          <div className="space-y-4">
+            <p className="text-xs sm:text-sm text-muted leading-relaxed">
+              Yakin ingin menghapus transaksi{' '}
+              <strong className="text-ink">
+                {pendingDeleteTx.description || pendingDeleteTx.note || pendingDeleteTx.category}
+              </strong>{' '}
+              sebesar{' '}
+              <strong className="font-numeric text-ink">
+                {currency(Number(pendingDeleteTx.amount))}
+              </strong>
+              ? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-line/50">
+              <button
+                type="button"
+                disabled={isDeletingTx}
+                onClick={() => setPendingDeleteTx(null)}
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-muted hover:bg-black/5 transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingTx}
+                onClick={() => executeRemove(pendingDeleteTx)}
+                className="rounded-xl bg-coral px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-coral/90 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+              >
+                {isDeletingTx ? 'Menghapus...' : 'Ya, Hapus'}
               </button>
             </div>
           </div>
