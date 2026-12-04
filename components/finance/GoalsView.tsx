@@ -21,9 +21,11 @@ interface GoalsViewProps {
 }
 
 export function GoalsView({ supabase, data, userId, activeScope = 'business' }: GoalsViewProps) {
+  const isBusiness = activeScope === 'business'
   const [show, setShow] = useState(false)
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
+  const [deadline, setDeadline] = useState('')
   const [adding, setAdding] = useState<SavingGoal | null>(null)
   const [amount, setAmount] = useState('')
   const [recordAsExpense, setRecordAsExpense] = useState(true)
@@ -93,7 +95,7 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
       name: parsed.data.name,
       target_amount: parsed.data.target_amount,
       current_amount: 0,
-      deadline: null,
+      deadline: deadline || null,
       scope: activeScope,
       created_at: new Date().toISOString(),
     }
@@ -104,10 +106,11 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
       const updated = [newGoal, ...localGoals]
       localStorage.setItem('cukupin_local_goals', JSON.stringify(updated))
       data.setGoals(updated)
-      toast.success('Target tabungan baru dibuat.')
+      toast.success(isBusiness ? 'Target modal baru dibuat.' : 'Target tabungan baru dibuat.')
       setShow(false)
       setName('')
       setTarget('')
+      setDeadline('')
       return
     }
 
@@ -116,6 +119,7 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
       name: parsed.data.name,
       target_amount: parsed.data.target_amount,
       current_amount: 0,
+      deadline: deadline || null,
       scope: activeScope,
     }
 
@@ -128,6 +132,7 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
       setShow(false)
       setName('')
       setTarget('')
+      setDeadline('')
       if (result.data) {
         data.setGoals(prev => [result.data as SavingGoal, ...prev])
       }
@@ -363,12 +368,16 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
   return (
     <>
       <PageHeader
-        eyebrow="TABUNGAN"
-        title="Target tabungan"
-        subtitle="Kumpulin uang buat hal-hal yang pengen kamu capai."
+        eyebrow={isBusiness ? 'MODAL & CADANGAN USAHA' : 'TABUNGAN'}
+        title={isBusiness ? 'Target modal & ekspansi' : 'Target tabungan'}
+        subtitle={
+          isBusiness
+            ? 'Alokasikan laba bersih untuk modal kerja, stok musiman, atau ekspansi alat usaha.'
+            : 'Kumpulin uang buat hal-hal yang pengen kamu capai.'
+        }
         action={
           <button className="button primary cursor-pointer" onClick={() => setShow(true)}>
-            <Plus size={17} /> Target baru
+            <Plus size={17} /> {isBusiness ? 'Target usaha baru' : 'Target baru'}
           </button>
         }
       />
@@ -381,7 +390,7 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
             value={currency(totalTarget)}
             tone="blue"
             icon={Target}
-            note={`${counts.all} target tabungan`}
+            note={isBusiness ? `${counts.all} target cadangan usaha` : `${counts.all} target tabungan`}
             featured
           />
         </div>
@@ -528,17 +537,29 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
                   {!isCompleted && monthlyPace > 0 && (
                     <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-paper px-2.5 py-1 text-[11px] text-muted">
                       <Sparkles size={13} className="text-green shrink-0" />
-                      <span>Nabung ~{shortCurrency(monthlyPace)}/bln untuk capai dalam 3 bulan</span>
+                      <span>
+                        {isBusiness ? 'Sisihkan laba' : 'Nabung'} ~{shortCurrency(monthlyPace)}/bln untuk capai dalam 3 bulan
+                      </span>
                     </div>
                   )}
                 </div>
 
                 {/* Bottom Action */}
                 <div className="mt-5 pt-3.5 border-t border-line/60 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                     <span className="text-[10px] text-muted truncate">
                       {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(goal.created_at))}
                     </span>
+                    {goal.deadline && (() => {
+                      const dp = goal.deadline.split('-').map(Number)
+                      const dObj = dp.length === 3 ? new Date(dp[0], dp[1] - 1, dp[2]) : new Date(goal.deadline)
+                      return (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-paper px-1.5 py-0.5 text-[10px] font-medium text-muted border border-line/80 shrink-0">
+                          <Clock size={10} /> Tenggat{' '}
+                          {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(dObj)}
+                        </span>
+                      )
+                    })()}
                     {(data.bills || []).some(
                       (b) =>
                         b.is_active &&
@@ -580,7 +601,13 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
         <EmptyState
           icon={Target}
           title={data.goals.length ? 'Nggak ada target pada filter ini' : 'Mulai dari satu target dulu'}
-          body={data.goals.length ? 'Coba ganti filter tab di atas.' : 'Bisa buat dana darurat, beli gadget impian, atau jalan-jalan santai.'}
+          body={
+            data.goals.length
+              ? 'Coba ganti filter tab di atas.'
+              : isBusiness
+                ? 'Bisa buat dana darurat kas toko, stok lebaran, atau beli mesin produksi baru.'
+                : 'Bisa buat dana darurat, beli gadget impian, atau jalan-jalan santai.'
+          }
           action={
             <button className="button secondary small cursor-pointer" onClick={() => setShow(true)}>
               <Plus size={15} /> Buat target
@@ -678,11 +705,16 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
       )}
 
       {show && (
-        <Modal title="Target tabungan baru" onClose={() => setShow(false)}>
+        <Modal title={isBusiness ? 'Target modal usaha baru' : 'Target tabungan baru'} onClose={() => setShow(false)}>
           <form className="transaction-form" onSubmit={createGoal}>
             <label>
               Nama target
-              <input required value={name} onChange={e => setName(e.target.value)} placeholder="Contoh: Dana darurat 3 bulan" />
+              <input
+                required
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder={isBusiness ? 'Contoh: Cadangan Kas Toko 3 Bulan / Mesin Espresso' : 'Contoh: Dana darurat 3 bulan'}
+              />
             </label>
             <label>
               Nominal yang ditargetkan (Rp)
@@ -694,6 +726,14 @@ export function GoalsView({ supabase, data, userId, activeScope = 'business' }: 
                 onChange={e => setTarget(formatRupiahInput(e.target.value))}
                 placeholder="0"
                 className="font-numeric tabular-nums font-medium"
+              />
+            </label>
+            <label>
+              Tenggat waktu (opsional)
+              <input
+                type="date"
+                value={deadline}
+                onChange={e => setDeadline(e.target.value)}
               />
             </label>
             <button className="button primary wide cursor-pointer mt-2">Simpan target</button>

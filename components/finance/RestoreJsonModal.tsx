@@ -82,13 +82,16 @@ export function RestoreJsonModal({
           const existingGoalIds = new Set(curGoals.map(g => g.id))
           const existingWishIds = new Set(curWish.map(w => w.id))
           const existingBillIds = new Set(curBills.map(b => b.id))
-          const existingBudgetCats = new Set(curBudgets.map(b => b.category))
+          const existingBudgetKeys = new Set(curBudgets.map(b => `${b.scope || 'business'}::${b.category}`))
 
           const mergedTx = [...curTx, ...txs.filter(t => !existingTxIds.has(t.id))]
           const mergedGoals = [...curGoals, ...goals.filter(g => !existingGoalIds.has(g.id))]
           const mergedWish = [...curWish, ...wish.filter(w => !existingWishIds.has(w.id))]
           const mergedBills = [...curBills, ...bills.filter(b => !existingBillIds.has(b.id))]
-          const mergedBudgets = [...curBudgets, ...budgets.filter(b => !existingBudgetCats.has(b.category))]
+          const mergedBudgets = [
+            ...curBudgets,
+            ...budgets.filter(b => !existingBudgetKeys.has(`${b.scope || 'business'}::${b.category}`)),
+          ]
 
           localStorage.setItem('cukupin_local_transactions', JSON.stringify(mergedTx))
           localStorage.setItem('cukupin_local_goals', JSON.stringify(mergedGoals))
@@ -97,55 +100,65 @@ export function RestoreJsonModal({
           localStorage.setItem('cukupin_local_budgets', JSON.stringify(mergedBudgets))
         }
       } else if (userId && supabase) {
-        // Supabase cloud restore
+        // Supabase cloud restore with explicit error checks
         if (restoreMode === 'replace') {
-          await supabase.from('transactions').delete().eq('user_id', userId)
-          await supabase.from('saving_goals').delete().eq('user_id', userId)
-          await supabase.from('wishlist').delete().eq('user_id', userId)
-          await supabase.from('recurring_bills').delete().eq('user_id', userId)
-          await supabase.from('category_budgets').delete().eq('user_id', userId)
+          const delResults = await Promise.all([
+            supabase.from('transactions').delete().eq('user_id', userId),
+            supabase.from('saving_goals').delete().eq('user_id', userId),
+            supabase.from('wishlist').delete().eq('user_id', userId),
+            supabase.from('recurring_bills').delete().eq('user_id', userId),
+            supabase.from('category_budgets').delete().eq('user_id', userId),
+          ])
+          const firstDelErr = delResults.find(r => r.error)?.error
+          if (firstDelErr) throw firstDelErr
         }
 
-        // Insert new records mapped with current user_id
         if (txs.length > 0) {
-          const mappedTxs = txs.map(t => ({
-            ...t,
+          const mappedTxs = txs.map(({ id: _id, created_at: _c, ...rest }) => ({
+            ...rest,
             user_id: userId,
-            id: undefined, // let database generate or upsert
+            scope: rest.scope || 'business',
           }))
-          await supabase.from('transactions').insert(mappedTxs)
+          const { error } = await supabase.from('transactions').insert(mappedTxs)
+          if (error) throw error
         }
         if (goals.length > 0) {
-          const mappedGoals = goals.map(g => ({
-            ...g,
+          const mappedGoals = goals.map(({ id: _id, created_at: _c, ...rest }) => ({
+            ...rest,
             user_id: userId,
-            id: undefined,
+            scope: rest.scope || 'business',
           }))
-          await supabase.from('saving_goals').insert(mappedGoals)
+          const { error } = await supabase.from('saving_goals').insert(mappedGoals)
+          if (error) throw error
         }
         if (wish.length > 0) {
-          const mappedWish = wish.map(w => ({
-            ...w,
+          const mappedWish = wish.map(({ id: _id, created_at: _c, ...rest }) => ({
+            ...rest,
             user_id: userId,
-            id: undefined,
+            scope: rest.scope || 'business',
           }))
-          await supabase.from('wishlist').insert(mappedWish)
+          const { error } = await supabase.from('wishlist').insert(mappedWish)
+          if (error) throw error
         }
         if (bills.length > 0) {
-          const mappedBills = bills.map(b => ({
-            ...b,
+          const mappedBills = bills.map(({ id: _id, created_at: _c, ...rest }) => ({
+            ...rest,
             user_id: userId,
-            id: undefined,
+            scope: rest.scope || 'business',
           }))
-          await supabase.from('recurring_bills').insert(mappedBills)
+          const { error } = await supabase.from('recurring_bills').insert(mappedBills)
+          if (error) throw error
         }
         if (budgets.length > 0) {
-          const mappedBudgets = budgets.map(b => ({
-            ...b,
+          const mappedBudgets = budgets.map(({ id: _id, created_at: _c, ...rest }) => ({
+            ...rest,
             user_id: userId,
-            id: undefined,
+            scope: rest.scope || 'business',
           }))
-          await supabase.from('category_budgets').insert(mappedBudgets)
+          const { error } = await supabase.from('category_budgets').upsert(mappedBudgets, {
+            onConflict: 'user_id,scope,category',
+          })
+          if (error) throw error
         }
       }
 

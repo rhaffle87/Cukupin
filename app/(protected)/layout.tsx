@@ -8,6 +8,8 @@ import { Brand } from '@/components/ui/Brand'
 
 import { FinanceProvider } from '@/context/FinanceContext'
 import { ScreenLockProvider } from '@/context/ScreenLockContext'
+import { clearScreenLockConfig, setSessionUnlocked } from '@/lib/security/screenLock'
+import { STORAGE_KEYS } from '@/lib/constants/site'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -101,7 +103,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           user={user}
           onSignOut={async () => {
             if (typeof window !== 'undefined') {
-              localStorage.removeItem('cukupin_offline_queue')
+              localStorage.removeItem(STORAGE_KEYS.OFFLINE_QUEUE)
+              localStorage.removeItem(STORAGE_KEYS.ACTIVE_SCOPE)
+              clearScreenLockConfig()
+              setSessionUnlocked(false)
               if (user?.id === 'local-dev-user') {
                 localStorage.setItem('cukupin_dev_logged_out', 'true')
               }

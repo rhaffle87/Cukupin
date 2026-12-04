@@ -11,6 +11,7 @@ export default function TransactionsPage() {
       supabase={finance.supabase}
       data={finance}
       userId={finance.user?.id}
+      userEmail={finance.user?.email}
       activeScope={finance.activeScope}
       recordPriveTransfer={finance.recordPriveTransfer}
     />

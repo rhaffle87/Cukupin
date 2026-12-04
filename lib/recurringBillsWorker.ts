@@ -17,6 +17,21 @@ import { RecurringBill } from '@/lib/database.types'
 export const AUTO_RECURRING_CONFIG_KEY = 'cukupin_auto_recurring_enabled'
 
 /**
+ * Determine if a recurring bill has already been logged for its current billing period
+ * ('YYYY-MM' for monthly, 'YYYY' for yearly).
+ */
+export function isBillLoggedForPeriod(
+  bill: Pick<RecurringBill, 'frequency' | 'last_logged_month'>,
+  currentMonth: string = new Date().toISOString().slice(0, 7)
+): boolean {
+  if (!bill.last_logged_month) return false
+  if (bill.frequency === 'yearly') {
+    return bill.last_logged_month.slice(0, 4) === currentMonth.slice(0, 4)
+  }
+  return bill.last_logged_month === currentMonth
+}
+
+/**
  * Filter recurring bills that are due for automatic logging in the current month
  */
 export function getDueBillsToAutoLog(
@@ -30,11 +45,10 @@ export function getDueBillsToAutoLog(
     // Skip inactive bills
     if (bill.is_active === false) return false
 
-    // If bill was already logged in this month, skip
-    if (bill.last_logged_month === currentMonth) return false
+    // If bill was already logged in this period (month or year), skip
+    if (isBillLoggedForPeriod(bill, currentMonth)) return false
 
     // Check if the due day has arrived in the current month
-    // E.g. due_day 5 is due if currentDay is 5, 6, 7...
     const dueDay = Number(bill.due_day)
     return dueDay <= currentDay
   })

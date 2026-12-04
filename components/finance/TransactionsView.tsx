@@ -35,6 +35,7 @@ import { generateFullBackupPayload, downloadBackupAsJson } from '@/lib/backup'
 import { trackCustomEvent } from '@/lib/analytics'
 import { getCategoriesForScope } from '@/lib/constants/ledger'
 import { formatRupiahInput, sanitizeNumericInput } from '@/lib/validations/finance'
+import { isBillLoggedForPeriod } from '@/lib/recurringBillsWorker'
 
 // Dynamic imports for heavy modals to reduce initial bundle size & optimize LCP/TBT
 const MonthlyExpenseTemplate = dynamic(
@@ -52,8 +53,15 @@ const RestoreJsonModal = dynamic(
 
 interface TransactionsViewProps {
   supabase: SupabaseClient | null
-  data: ReturnType<typeof useFinanceData>
+  data: ReturnType<typeof useFinanceData> & {
+    allTransactions?: Transaction[]
+    allGoals?: any[]
+    allWishlist?: any[]
+    allBills?: any[]
+    allBudgets?: any[]
+  }
   userId?: string
+  userEmail?: string
   activeScope?: LedgerScope
   recordPriveTransfer?: (amount: number, paymentMethod?: string, note?: string) => Promise<boolean>
 }
@@ -62,6 +70,7 @@ export function TransactionsView({
   supabase,
   data,
   userId,
+  userEmail,
   activeScope = 'business',
   recordPriveTransfer,
 }: TransactionsViewProps) {
@@ -326,11 +335,11 @@ export function TransactionsView({
 
   function exportJsonBackup() {
     const payload = generateFullBackupPayload({
-      transactions: data.transactions,
-      goals: data.goals,
-      wishlist: data.wishlist,
-      bills: data.bills,
-      budgets: data.budgets,
+      transactions: data.allTransactions ?? data.transactions,
+      goals: data.allGoals ?? data.goals,
+      wishlist: data.allWishlist ?? data.wishlist,
+      bills: data.allBills ?? data.bills,
+      budgets: data.allBudgets ?? data.budgets,
     })
     downloadBackupAsJson(payload)
     trackCustomEvent('backup_exported', {
@@ -510,7 +519,7 @@ export function TransactionsView({
           {(() => {
             const currentMonthStr = new Date().toISOString().slice(0, 7)
             const pendingCount = (data.bills || []).filter(
-              (b) => b.is_active && b.last_logged_month !== currentMonthStr
+              (b) => b.is_active && !isBillLoggedForPeriod(b, currentMonthStr)
             ).length
             return pendingCount > 0 ? (
               <span className="rounded-full bg-coral/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-coral-dark">
@@ -914,6 +923,8 @@ export function TransactionsView({
         <MonthlyExpenseTemplate
           transactions={data.transactions}
           goals={data.goals}
+          userEmail={userEmail}
+          activeScope={activeScope}
           onClose={() => setShowExportTemplate(false)}
         />
       )}

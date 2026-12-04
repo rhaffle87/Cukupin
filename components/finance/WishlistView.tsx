@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ExternalLink,
   Filter,
   Plus,
   ShoppingBag,
@@ -33,9 +34,11 @@ interface WishlistViewProps {
 }
 
 export function WishlistView({ supabase, data, userId, activeScope = 'business' }: WishlistViewProps) {
+  const isBusiness = activeScope === 'business'
   const [showAddModal, setShowAddModal] = useState(false)
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
+  const [url, setUrl] = useState('')
   const [priority, setPriority] = useState<'Low' | 'Medium' | 'High'>('Medium')
   const [filterTab, setFilterTab] = useState<'all' | 'affordable' | 'High' | 'Medium' | 'Low'>('all')
   const [pendingAction, setPendingAction] = useState<{ type: 'checkout' | 'remove' | 'convert'; item: WishlistItem } | null>(null)
@@ -73,23 +76,30 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
       return
     }
 
+    const trimmedUrl = url.trim()
+    if (trimmedUrl && !/^https?:\/\//i.test(trimmedUrl)) {
+      toast.error('URL referensi harus diawali http:// atau https://')
+      return
+    }
+    const safeUrl = trimmedUrl || null
+
     const tempId = `temp-${Date.now()}`
     const newItem: WishlistItem = {
       id: tempId,
       user_id: userId || 'local-dev-user',
       name: parsed.data.name,
       price: parsed.data.price,
-      url: null,
+      url: safeUrl,
       priority: parsed.data.priority,
       scope: activeScope,
       created_at: new Date().toISOString(),
     }
 
-    // Zero-latency optimistic UI update
     const previous = data.wishlist
     data.setWishlist(prev => [newItem, ...prev])
     setName('')
     setPrice('')
+    setUrl('')
     setPriority('Medium')
     setShowAddModal(false)
 
@@ -98,7 +108,7 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
       const localWish: WishlistItem[] = stored ? JSON.parse(stored) : []
       const updated = [newItem, ...localWish]
       localStorage.setItem('cukupin_local_wishlist', JSON.stringify(updated))
-      toast.success('Barang impian berhasil ditambahkan!')
+      toast.success(isBusiness ? 'Rencana belanja aset ditambahkan!' : 'Barang impian berhasil ditambahkan!')
       return
     }
 
@@ -106,7 +116,7 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
       user_id: userId,
       name: parsed.data.name,
       price: parsed.data.price,
-      url: null,
+      url: safeUrl,
       priority: parsed.data.priority,
       scope: activeScope,
     }).select().single()
@@ -341,15 +351,19 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
   return (
     <>
       <PageHeader
-        eyebrow="DAFTAR IMPIAN"
-        title="Wishlist"
-        subtitle="Tampung barang yang pengen kamu beli biar belanja tetap terencana dan nggak impulsif."
+        eyebrow={isBusiness ? 'ASET & BELANJA CAPEX' : 'DAFTAR IMPIAN'}
+        title={isBusiness ? 'Wishlist aset usaha' : 'Wishlist'}
+        subtitle={
+          isBusiness
+            ? 'Rencanakan pembelian mesin, stok, atau perlengkapan toko agar belanja operasional tetap terukur.'
+            : 'Tampung barang yang pengen kamu beli biar belanja tetap terencana dan nggak impulsif.'
+        }
         action={
           <button
             onClick={() => setShowAddModal(true)}
             className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-xs font-bold !text-white shadow-sm transition-all hover:bg-ink/90 active:scale-95"
           >
-            <Plus size={16} /> Tambah Wishlist
+            <Plus size={16} /> {isBusiness ? 'Tambah Rencana Aset' : 'Tambah Wishlist'}
           </button>
         }
       />
@@ -504,6 +518,17 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
                     {currency(itemPrice)}
                   </strong>
 
+                  {item.url && /^https?:\/\//i.test(item.url) && (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-blue hover:underline"
+                    >
+                      <ExternalLink size={11} /> Lihat tautan referensi
+                    </a>
+                  )}
+
                   {/* Affordability Badge */}
                   <div className="mt-3">
                     {isAffordable ? (
@@ -528,9 +553,9 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
                       <button
                         onClick={() => convertToGoal(item)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-blue-soft px-3 py-2 text-xs font-bold text-blue hover:bg-blue-soft/80 active:scale-95 transition-all cursor-pointer"
-                        title="Buat rencana tabungan untuk barang ini"
+                        title={isBusiness ? 'Buat target modal usaha untuk aset ini' : 'Buat rencana tabungan untuk barang ini'}
                       >
-                        <Target size={13} /> Nabung
+                        <Target size={13} /> {isBusiness ? 'Sisihkan Modal' : 'Nabung'}
                       </button>
                     )}
                     <button
@@ -548,14 +573,20 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
       ) : (
         <EmptyState
           icon={ShoppingBag}
-          title={data.wishlist.length ? 'Nggak ada wishlist pada filter ini' : 'Belum ada barang di wishlist'}
-          body={data.wishlist.length ? 'Coba ganti filter tab di atas.' : 'Catat barang impianmu di sini dulu biar belanja lebih terencana.'}
+          title={data.wishlist.length ? 'Nggak ada item pada filter ini' : isBusiness ? 'Belum ada rencana belanja aset' : 'Belum ada barang di wishlist'}
+          body={
+            data.wishlist.length
+              ? 'Coba ganti filter tab di atas.'
+              : isBusiness
+                ? 'Catat kebutuhan alat produksi, kemasan, atau inventaris toko sebelum dibeli dari kas usaha.'
+                : 'Catat barang impianmu di sini dulu biar belanja lebih terencana.'
+          }
           action={
             <button
               onClick={() => setShowAddModal(true)}
               className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-xs font-bold !text-white shadow-sm hover:bg-ink/90 transition-all"
             >
-              <Plus size={16} /> Tambah Wishlist Pertama
+              <Plus size={16} /> {isBusiness ? 'Tambah Rencana Pertama' : 'Tambah Wishlist Pertama'}
             </button>
           }
         />
@@ -563,15 +594,15 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
 
       {/* Structured Add Wishlist Modal */}
       {showAddModal && (
-        <Modal title="Tambah ke Wishlist" onClose={() => setShowAddModal(false)}>
+        <Modal title={isBusiness ? 'Tambah Rencana Belanja Aset' : 'Tambah ke Wishlist'} onClose={() => setShowAddModal(false)}>
           <form className="flex flex-col gap-4" onSubmit={add}>
             <label className="flex flex-col gap-1.5 text-xs font-bold text-ink">
-              Nama Barang / Keinginan
+              {isBusiness ? 'Nama Aset / Perlengkapan Usaha' : 'Nama Barang / Keinginan'}
               <input
                 required
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="Contoh: Sepatu Lari, Monitor 24 inch, Kacamata"
+                placeholder={isBusiness ? 'Contoh: Mesin Seal Cup, Timbangan Digital, Freezer' : 'Contoh: Sepatu Lari, Monitor 24 inch, Kacamata'}
                 className="rounded-xl border border-line bg-paper px-3.5 py-2.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
               />
             </label>
@@ -586,6 +617,17 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
                 onChange={e => setPrice(formatRupiahInput(e.target.value))}
                 placeholder="Contoh: 750.000"
                 className="rounded-xl border border-line bg-paper px-3.5 py-2.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green font-numeric tabular-nums font-medium"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-xs font-bold text-ink">
+              Tautan Supplier / Toko (opsional)
+              <input
+                type="url"
+                value={url}
+                onChange={e => setUrl(e.target.value)}
+                placeholder="https://tokopedia.com/..."
+                className="rounded-xl border border-line bg-paper px-3.5 py-2.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
               />
             </label>
 
@@ -631,7 +673,7 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
                 type="submit"
                 className="rounded-xl bg-ink px-4 py-2.5 text-xs font-bold !text-white shadow-sm hover:bg-ink/90 active:scale-95 transition-all"
               >
-                Simpan ke Wishlist
+                Simpan
               </button>
             </div>
           </form>

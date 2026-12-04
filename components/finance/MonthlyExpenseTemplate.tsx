@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo, useState, useRef } from 'react'
-import type { SavingGoal, Transaction } from '@/lib/database.types'
+import type { LedgerScope, SavingGoal, Transaction } from '@/lib/database.types'
 import { currency, escapeCsvField, shortCurrency } from '@/lib/finance'
 import { Download, FileSpreadsheet, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ interface MonthlyExpenseTemplateProps {
   transactions: Transaction[]
   goals?: SavingGoal[]
   userEmail?: string
+  activeScope?: LedgerScope
   defaultMonth?: string // YYYY-MM
   onClose: () => void
 }
@@ -18,6 +19,7 @@ export function MonthlyExpenseTemplate({
   transactions,
   goals = [],
   userEmail,
+  activeScope = 'business',
   defaultMonth,
   onClose,
 }: MonthlyExpenseTemplateProps) {
@@ -229,31 +231,42 @@ export function MonthlyExpenseTemplate({
   // Shared Sheet Content Renderer: ensures 1:1 parity between preview and export
   const renderSheetContent = (isExport: boolean) => (
     <div className="w-full text-[#111827]">
-      {/* Header Block matching Image 3 */}
+      {/* Header Block */}
       <div className="mb-6 text-center">
         <div className="flex items-center justify-center gap-2 text-[12px] font-semibold tracking-widest text-[#4B5563] uppercase">
-          <span>MONTH OF</span>
+          <span>PERIODE</span>
           <Sparkles className="w-3.5 h-3.5 text-[#1E3249] shrink-0" />
           <span className="font-bold text-[#111827]">{monthName} {yearName}</span>
           <Sparkles className="w-3.5 h-3.5 text-[#1E3249] shrink-0" />
         </div>
         <h1 className="mt-1 font-display text-2xl md:text-3xl font-extrabold tracking-wider text-[#111827] uppercase">
-          MONTHLY EXPENSE TRACKER
+          {activeScope === 'business' ? 'LAPORAN ARUS KAS USAHA (UMKM)' : 'LAPORAN KEUANGAN PRIBADI'}
         </h1>
+        {userEmail && (
+          <p className="mt-1 text-[11px] font-medium text-[#6B7280]">
+            Akun: {userEmail} · Buku Kas: {activeScope === 'business' ? 'Usaha (80%)' : 'Pribadi (20%)'}
+          </p>
+        )}
       </div>
 
       {/* Statement Metadata & Quick KPI Strip */}
       <div className="mb-6 grid grid-cols-4 gap-3 rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3.5 text-xs w-full">
         <div>
-          <span className="block text-[10px] uppercase tracking-wider text-[#6B7280]" style={{ lineHeight: '1.5' }}>Total Anggaran/Masuk</span>
+          <span className="block text-[10px] uppercase tracking-wider text-[#6B7280]" style={{ lineHeight: '1.5' }}>
+            {activeScope === 'business' ? 'Total Omzet Masuk' : 'Total Pemasukan'}
+          </span>
           <strong className="text-[13px] font-medium text-[#15803D] font-numeric tabular-nums" style={{ display: 'block', lineHeight: '1.5' }}>{currency(stats.income)}</strong>
         </div>
         <div>
-          <span className="block text-[10px] uppercase tracking-wider text-[#6B7280]" style={{ lineHeight: '1.5' }}>Total Pengeluaran</span>
+          <span className="block text-[10px] uppercase tracking-wider text-[#6B7280]" style={{ lineHeight: '1.5' }}>
+            {activeScope === 'business' ? 'HPP & Biaya Usaha' : 'Total Pengeluaran'}
+          </span>
           <strong className="text-[13px] font-medium text-[#DC2626] font-numeric tabular-nums" style={{ display: 'block', lineHeight: '1.5' }}>{currency(stats.expense)}</strong>
         </div>
         <div>
-          <span className="block text-[10px] uppercase tracking-wider text-[#6B7280]" style={{ lineHeight: '1.5' }}>Sisa Bersih</span>
+          <span className="block text-[10px] uppercase tracking-wider text-[#6B7280]" style={{ lineHeight: '1.5' }}>
+            {activeScope === 'business' ? 'Laba / Kas Bersih' : 'Sisa Bersih'}
+          </span>
           <strong className="text-[13px] font-medium text-[#1D4ED8] font-numeric tabular-nums" style={{ display: 'block', lineHeight: '1.5' }}>{currency(stats.balance)}</strong>
         </div>
         <div>

@@ -101,6 +101,43 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
+  // Active Daily Reminder Scheduler (checks every 30s while app tab is open)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return
+
+    const checkReminder = () => {
+      try {
+        if (localStorage.getItem('cukupin_reminder_enabled') !== 'true') return
+        if (Notification.permission !== 'granted') return
+
+        const targetTime = localStorage.getItem('cukupin_reminder_time') || '20:00'
+        const now = new Date()
+        const hh = String(now.getHours()).padStart(2, '0')
+        const mm = String(now.getMinutes()).padStart(2, '0')
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+        const lastFired = localStorage.getItem('cukupin_reminder_last_fired_date')
+
+        if (`${hh}:${mm}` === targetTime && lastFired !== todayStr) {
+          localStorage.setItem('cukupin_reminder_last_fired_date', todayStr)
+          new Notification('Cukupin™ · Pengingat Catat Kas', {
+            body:
+              activeScope === 'business'
+                ? 'Jangan lupa catat omzet tutup shift dan belanja bahan baku hari ini.'
+                : 'Yuk catat pengeluaran harianmu biar keuangan pribadi tetap tenang.',
+            icon: '/icon-192.png',
+            badge: '/icon.png',
+          })
+        }
+      } catch {
+        // ignore notification runtime errors
+      }
+    }
+
+    checkReminder()
+    const interval = setInterval(checkReminder, 30000)
+    return () => clearInterval(interval)
+  }, [activeScope])
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-sidebar font-sans text-ink selection:bg-green-soft selection:text-green">
       {/* Sidebar */}
@@ -207,9 +244,14 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
               {user?.email?.slice(0, 1).toUpperCase() || 'C'}
             </div>
             <div className="flex md:hidden lg:flex min-w-0 flex-col text-left">
-              <strong className="truncate text-sm leading-tight text-ink">
-                {user?.email?.split('@')[0] || 'User'}
-              </strong>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <strong className="truncate text-sm leading-tight text-ink">
+                  {user?.email?.split('@')[0] || 'User'}
+                </strong>
+                <span className="shrink-0 rounded-md bg-green-soft px-1.5 py-0.5 text-[9px] font-bold text-green uppercase">
+                  Pro
+                </span>
+              </div>
               <small className="truncate text-[11px] text-muted">
                 {user?.email || 'Belum terhubung'}
               </small>

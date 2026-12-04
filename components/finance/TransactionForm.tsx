@@ -57,6 +57,16 @@ export function TransactionForm({ supabase, userId, initial, activeScope = 'busi
     setFormError(null)
   }
 
+  function handleTypeChange(nextType: 'income' | 'expense') {
+    setType(nextType)
+    const incomeCats = ['Omzet Kasir', 'Penjualan Online', 'Salary', 'Freelance']
+    if (nextType === 'income' && !incomeCats.includes(category)) {
+      setCategory(effectiveScope === 'business' ? 'Omzet Kasir' : 'Salary')
+    } else if (nextType === 'expense' && incomeCats.includes(category)) {
+      setCategory(effectiveScope === 'business' ? 'Bahan Baku (HPP)' : 'Food')
+    }
+  }
+
   function handleDescChange(val: string) {
     setDesc(val)
     setFormError(null)
@@ -219,14 +229,14 @@ export function TransactionForm({ supabase, userId, initial, activeScope = 'busi
         <button
           type="button"
           className={type === 'expense' ? 'selected expense' : ''}
-          onClick={() => setType('expense')}
+          onClick={() => handleTypeChange('expense')}
         >
           <ArrowUpRight size={15} /> Pengeluaran
         </button>
         <button
           type="button"
           className={type === 'income' ? 'selected income' : ''}
-          onClick={() => setType('income')}
+          onClick={() => handleTypeChange('income')}
         >
           <ArrowDownLeft size={15} /> Pemasukan
         </button>
@@ -238,7 +248,11 @@ export function TransactionForm({ supabase, userId, initial, activeScope = 'busi
           required
           value={desc}
           onChange={e => handleDescChange(e.target.value)}
-          placeholder="Contoh: Makan siang atau Beli kopi"
+          placeholder={
+            effectiveScope === 'business'
+              ? 'Contoh: Omzet kasir sesi pagi atau Beli susu segar'
+              : 'Contoh: Makan siang atau Beli kopi'
+          }
           className="w-full h-11 px-3.5 py-2.5 rounded-xl border border-line bg-[#fcfcf8] text-sm text-ink focus-visible:ring-2 focus-visible:ring-green focus-visible:outline-none transition-all placeholder:text-muted/60"
         />
       </label>

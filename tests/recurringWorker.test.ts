@@ -1,5 +1,6 @@
 /// <reference types="vitest/globals" />
 import {
+  isBillLoggedForPeriod,
   getDueBillsToAutoLog,
   isAutoRecurringLoggingEnabled,
   setAutoRecurringLoggingEnabled,
@@ -123,6 +124,34 @@ describe('Recurring Bills Background Worker & Pure Filtering Engine', () => {
       expect(getDueBillsToAutoLog([], 15, '2026-09')).toEqual([])
       // @ts-expect-error test null safety
       expect(getDueBillsToAutoLog(null, 15, '2026-09')).toEqual([])
+    })
+
+    it('skips yearly bills already logged earlier in the same year and picks them up the next year', () => {
+      const yearlyBill: RecurringBill = {
+        ...sampleBills[0],
+        id: 'bill-yearly',
+        name: 'Pajak PPh Tahunan',
+        due_day: 5,
+        frequency: 'yearly',
+        last_logged_month: '2026-03',
+      }
+
+      expect(getDueBillsToAutoLog([yearlyBill], 15, '2026-09')).toHaveLength(0)
+      expect(getDueBillsToAutoLog([yearlyBill], 15, '2027-01').map((b) => b.id)).toEqual(['bill-yearly'])
+    })
+  })
+
+  describe('isBillLoggedForPeriod', () => {
+    it('matches exact YYYY-MM for monthly bills', () => {
+      expect(isBillLoggedForPeriod({ frequency: 'monthly', last_logged_month: '2026-09' }, '2026-09')).toBe(true)
+      expect(isBillLoggedForPeriod({ frequency: 'monthly', last_logged_month: '2026-08' }, '2026-09')).toBe(false)
+      expect(isBillLoggedForPeriod({ frequency: 'monthly', last_logged_month: null }, '2026-09')).toBe(false)
+    })
+
+    it('matches YYYY prefix for yearly bills', () => {
+      expect(isBillLoggedForPeriod({ frequency: 'yearly', last_logged_month: '2026-01' }, '2026-09')).toBe(true)
+      expect(isBillLoggedForPeriod({ frequency: 'yearly', last_logged_month: '2025-12' }, '2026-09')).toBe(false)
+      expect(isBillLoggedForPeriod({ frequency: 'yearly', last_logged_month: null }, '2026-09')).toBe(false)
     })
   })
 

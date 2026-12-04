@@ -10,9 +10,10 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ supabase }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'update_password'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [isLocalhost, setIsLocalhost] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
@@ -33,8 +34,21 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
           setMode('register')
         }
       }
+      if (window.location.hash.includes('type=recovery')) {
+        setMode('update_password')
+      }
     }
-  }, [])
+
+    if (!supabase) return
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setMode('update_password')
+      }
+    })
+    return () => {
+      sub.subscription.unsubscribe()
+    }
+  }, [supabase])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -43,6 +57,28 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
       return
     }
     setBusy(true)
+
+    if (mode === 'update_password') {
+      if (password.length < 6) {
+        setBusy(false)
+        toast.error('Password baru minimal 6 karakter.')
+        return
+      }
+      if (password !== confirmNewPassword) {
+        setBusy(false)
+        toast.error('Konfirmasi password tidak cocok.')
+        return
+      }
+      const { error } = await supabase.auth.updateUser({ password })
+      setBusy(false)
+      if (error) {
+        toast.error(error.message)
+      } else {
+        toast.success('Password berhasil diperbarui! Mengarahkan ke dashboard...')
+        router.push('/dashboard')
+      }
+      return
+    }
 
     if (mode === 'forgot') {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -131,55 +167,61 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
           </div>
           
           <p className="mb-2 text-[10px] font-bold tracking-widest text-muted uppercase">
-            {mode === 'login' ? 'HALO LAGI' : mode === 'register' ? 'BUAT AKUN' : 'PULIHKAN AKSES'}
+            {mode === 'login' ? 'HALO LAGI' : mode === 'register' ? 'BUAT AKUN' : mode === 'update_password' ? 'ATUR PASSWORD BARU' : 'PULIHKAN AKSES'}
           </p>
           <h2 className="mb-3 font-display text-3xl font-bold tracking-tight">
             {mode === 'login'
               ? 'Masuk ke akunmu.'
               : mode === 'register'
                 ? 'Mulai buku kas UMKM & pribadimu.'
-                : 'Reset password akun.'}
+                : mode === 'update_password'
+                  ? 'Buat password baru.'
+                  : 'Reset password akun.'}
           </h2>
           <p className="mb-6 text-sm leading-relaxed text-muted">
             {mode === 'login'
               ? 'Yuk lanjut pantau arus kas usaha & pribadimu.'
               : mode === 'register'
                 ? 'Simpel, siap offline, dan pisahkan kas usaha (80%) serta pribadi (20%).'
-                : 'Masukkan email terdaftar untuk menerima tautan reset password.'}
+                : mode === 'update_password'
+                  ? 'Masukkan password baru minimal 6 karakter untuk menyelesaikan pemulihan akun.'
+                  : 'Masukkan email terdaftar untuk menerima tautan reset password.'}
           </p>
 
-          {selectedPlan && mode !== 'forgot' && (
+          {selectedPlan && mode !== 'forgot' && mode !== 'update_password' && (
             <div className="mb-5 rounded-xl border border-green/30 bg-green-soft/40 px-3.5 py-2.5 text-xs text-ink">
               Paket dipilih:{' '}
               <strong className="text-green">
                 {selectedPlan === 'pro-annual'
-                  ? 'Cukupin™ Pro Tahunan (Rp 89.000/thn)'
+                  ? 'Cukupin™ Pro Tahunan (Early Access Gratis)'
                   : selectedPlan === 'pro-monthly'
-                    ? 'Cukupin™ Pro Bulanan (Rp 12.000/bln)'
+                    ? 'Cukupin™ Pro Bulanan (Early Access Gratis)'
                     : selectedPlan === 'pay-per-export'
-                      ? 'Pay-per-Export (Rp 5.000/unduh)'
+                      ? 'Pay-per-Export (Early Access Gratis)'
                       : 'Paket Free (Rp 0 Selamanya)'}
               </strong>
             </div>
           )}
 
           <form onSubmit={submit} className="flex flex-col gap-5">
-            <label className="flex flex-col gap-2 text-xs font-bold text-ink">
-              Email
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="kamu@email.com"
-                className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
-              />
-            </label>
+            {mode !== 'update_password' && (
+              <label className="flex flex-col gap-2 text-xs font-bold text-ink">
+                Email
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="kamu@email.com"
+                  className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
+                />
+              </label>
+            )}
 
             {mode !== 'forgot' && (
               <label className="flex flex-col gap-2 text-xs font-bold text-ink">
                 <span className="flex items-center justify-between">
-                  <span>Password</span>
+                  <span>{mode === 'update_password' ? 'Password Baru' : 'Password'}</span>
                   {mode === 'login' && (
                     <button
                       type="button"
@@ -202,6 +244,21 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
               </label>
             )}
 
+            {mode === 'update_password' && (
+              <label className="flex flex-col gap-2 text-xs font-bold text-ink">
+                Konfirmasi Password Baru
+                <input
+                  type="password"
+                  minLength={6}
+                  required
+                  value={confirmNewPassword}
+                  onChange={e => setConfirmNewPassword(e.target.value)}
+                  placeholder="Ulangi password baru"
+                  className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
+                />
+              </label>
+            )}
+
             <button
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink p-3.5 text-sm font-bold text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer"
               disabled={busy}
@@ -218,6 +275,10 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
               ) : mode === 'register' ? (
                 <>
                   Daftar <ArrowRight size={16} />
+                </>
+              ) : mode === 'update_password' ? (
+                <>
+                  Simpan Password Baru <ArrowRight size={16} />
                 </>
               ) : (
                 <>

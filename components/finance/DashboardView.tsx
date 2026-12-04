@@ -5,8 +5,14 @@ import Link from 'next/link'
 import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Eyebrow } from '@/components/ui/Eyebrow'
+import { Modal } from '@/components/ui/Modal'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { TransactionRow } from './TransactionRow'
+import { TransactionForm } from './TransactionForm'
 import { businessProfitMetrics, categoryBreakdown, currency, dailySeries, monthBounds, monthLabel, shortCurrency, totals, calculateDailySafeSpend } from '@/lib/finance'
+import { isBillLoggedForPeriod } from '@/lib/recurringBillsWorker'
+import { enqueueOfflineAction } from '@/lib/offlineQueue'
+import { toast } from 'sonner'
 import { useFinanceData } from '@/hooks/useFinanceData'
 import { CategoryBudgetWidget } from './CategoryBudgetWidget'
 import { SupabaseClient } from '@supabase/supabase-js'
@@ -66,13 +72,25 @@ function DashboardSkeleton() {
   )
 }
 
-function RecentTransactions({ transactions }: { transactions: Transaction[] }) {
+function RecentTransactions({
+  transactions,
+  activeScope = 'business',
+  onEdit,
+  onDelete,
+}: {
+  transactions: Transaction[]
+  activeScope?: LedgerScope
+  onEdit?: (t: Transaction) => void
+  onDelete?: (t: Transaction) => void
+}) {
   return (
     <section className="mt-4 rounded-[18px] border border-line bg-card p-5 shadow-[0_5px_20px_rgba(30,50,73,0.025)] md:p-6 animate-in slide-in-from-bottom-2 duration-500 delay-150 fill-mode-both">
       <div className="mb-5 flex items-start justify-between gap-3 md:mb-6">
         <div>
           <Eyebrow>CATATAN TERBARU</Eyebrow>
-          <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight">Transaksi bulan ini</h2>
+          <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight">
+            {activeScope === 'business' ? 'Transaksi usaha bulan ini' : 'Transaksi pribadi bulan ini'}
+          </h2>
         </div>
         <Link href="/transactions" className="flex items-center gap-1 bg-transparent text-[11px] font-bold text-blue">
           Lihat semua <ChevronRight size={14} />
@@ -81,7 +99,12 @@ function RecentTransactions({ transactions }: { transactions: Transaction[] }) {
       {transactions.length ? (
         <div className="flex flex-col">
           {transactions.map(t => (
-            <TransactionRow key={t.id} transaction={t} />
+            <TransactionRow
+              key={t.id}
+              transaction={t}
+              onEdit={onEdit ? () => onEdit(t) : undefined}
+              onDelete={onDelete ? () => onDelete(t) : undefined}
+            />
           ))}
         </div>
       ) : (
@@ -315,6 +338,50 @@ interface DashboardViewProps {
 export function DashboardView({ data, user, supabase, activeScope = 'business' }: DashboardViewProps) {
   const [showWrapped, setShowWrapped] = useState(false)
   const [barRange, setBarRange] = useState<'30d' | '7d'>('30d')
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null)
+  const [pendingDeleteTx, setPendingDeleteTx] = useState<Transaction | null>(null)
+  const [isDeletingTx, setIsDeletingTx] = useState(false)
+
+  async function executeRemoveTx(t: Transaction) {
+    setIsDeletingTx(true)
+    const previous = data.transactions
+    data.setTransactions(prev => prev.filter(item => item.id !== t.id))
+
+    if (user?.id === 'local-dev-user' || !supabase) {
+      const stored = localStorage.getItem('cukupin_local_transactions')
+      const localTxs: Transaction[] = stored ? JSON.parse(stored) : []
+      localStorage.setItem('cukupin_local_transactions', JSON.stringify(localTxs.filter(item => item.id !== t.id)))
+      toast.success('Transaksi dihapus.')
+      setIsDeletingTx(false)
+      setPendingDeleteTx(null)
+      return
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enqueueOfflineAction({
+        userId: user?.id || 'user',
+        action: 'delete',
+        table: 'transactions',
+        targetId: t.id,
+        payload: { id: t.id },
+      })
+      toast.info('Penghapusan disimpan dalam antrean offline.')
+      setIsDeletingTx(false)
+      setPendingDeleteTx(null)
+      return
+    }
+
+    const res = await supabase.from('transactions').delete().eq('id', t.id)
+    setIsDeletingTx(false)
+    setPendingDeleteTx(null)
+    if (res.error) {
+      toast.error(res.error.message)
+      data.setTransactions(previous)
+    } else {
+      toast.success('Transaksi dihapus.')
+      data.refresh()
+    }
+  }
 
   const { monthTx, stats, bizMetrics, series, breakdown, insight, safeSpend } = useMemo(() => {
     const current = monthBounds()
@@ -521,7 +588,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
       {(() => {
         const currentMonthStr = new Date().toISOString().slice(0, 7)
         const pendingBills = (data.bills || []).filter(
-          (b) => b.is_active && b.last_logged_month !== currentMonthStr
+          (b) => b.is_active && !isBillLoggedForPeriod(b, currentMonthStr)
         )
         if (pendingBills.length === 0) return null
         const totalPending = pendingBills.reduce((s, b) => s + b.amount, 0)
@@ -580,7 +647,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
               </button>
             </div>
           </div>
-          {monthTx.length ? (
+          {series.some(s => s.income > 0 || s.expense > 0) ? (
             <div className="flex-1 w-full min-h-[260px] h-[260px] lg:h-auto">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -649,7 +716,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
         <section className="flex flex-col min-h-[320px] rounded-[18px] border border-line bg-card p-5 shadow-[0_5px_20px_rgba(30,50,73,0.025)] md:min-h-[347px] md:p-6 animate-in slide-in-from-bottom-2 duration-500 delay-100 fill-mode-both">
           <div className="mb-5 flex items-start justify-between gap-3 md:mb-6">
             <div>
-              <Eyebrow>PENGELUARAN</Eyebrow>
+              <Eyebrow>{activeScope === 'business' ? 'POS BIAYA USAHA' : 'PENGELUARAN'}</Eyebrow>
               <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight">Berdasarkan kategori</h2>
             </div>
           </div>
@@ -676,7 +743,53 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
         activeScope={activeScope}
       />
 
-      <RecentTransactions transactions={monthTx.slice(0, 5)} />
+      <RecentTransactions
+        transactions={monthTx.slice(0, 5)}
+        activeScope={activeScope}
+        onEdit={(t) => setEditingTx(t)}
+        onDelete={(t) => setPendingDeleteTx(t)}
+      />
+
+      {editingTx && (
+        <Modal title="Edit transaksi" onClose={() => setEditingTx(null)}>
+          <TransactionForm
+            supabase={supabase || null}
+            userId={user?.id}
+            initial={editingTx}
+            activeScope={activeScope}
+            onDone={(saved) => {
+              setEditingTx(null)
+              if (saved) {
+                data.setTransactions(prev => prev.map(x => (x.id === saved.id ? saved : x)))
+              }
+              data.refresh()
+            }}
+          />
+        </Modal>
+      )}
+
+      {pendingDeleteTx && (
+        <ConfirmModal
+          title="Hapus Transaksi"
+          message={
+            <>
+              Yakin ingin menghapus transaksi{' '}
+              <strong className="text-ink">
+                {pendingDeleteTx.description || pendingDeleteTx.note || pendingDeleteTx.category}
+              </strong>{' '}
+              sebesar{' '}
+              <strong className="font-numeric text-ink">
+                {currency(Number(pendingDeleteTx.amount))}
+              </strong>
+              ? Tindakan ini tidak dapat dibatalkan.
+            </>
+          }
+          confirmLabel="Ya, Hapus"
+          busy={isDeletingTx}
+          onConfirm={() => executeRemoveTx(pendingDeleteTx)}
+          onCancel={() => setPendingDeleteTx(null)}
+        />
+      )}
 
       {showWrapped && (
         <FinancialWrappedModal

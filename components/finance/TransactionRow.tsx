@@ -25,7 +25,15 @@ export const TransactionRow = React.memo(function TransactionRow({ transaction: 
           ))}
         </div>
         <span>
-          {t.category} · {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(t.transaction_date))}
+          {t.category} ·{' '}
+          {(() => {
+            const parts = (t.transaction_date || '').split('-').map(Number)
+            const localDate =
+              parts.length === 3 && parts.every((n) => !Number.isNaN(n))
+                ? new Date(parts[0], parts[1] - 1, parts[2])
+                : new Date(t.transaction_date)
+            return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(localDate)
+          })()}
           {t.payment_method && ` · ${t.payment_method}`}
         </span>
       </div>

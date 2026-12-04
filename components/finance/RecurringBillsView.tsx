@@ -32,7 +32,9 @@ import {
   setAutoRecurringLoggingEnabled,
   getDueBillsToAutoLog,
   executeBatchAutoLog,
+  isBillLoggedForPeriod,
 } from '@/lib/recurringBillsWorker'
+import { BUSINESS_BUDGET_CATEGORIES, PERSONAL_BUDGET_CATEGORIES } from '@/lib/constants/ledger'
 
 interface RecurringBillsViewProps {
   supabase: SupabaseClient | null
@@ -44,7 +46,6 @@ interface RecurringBillsViewProps {
   activeScope?: LedgerScope
 }
 
-const categories = ['Bills', 'Food', 'Transport', 'Shopping', 'Health', 'Tabungan', 'Investasi', 'Other']
 const paymentMethods = ['Transfer Bank', 'QRIS', 'E-Wallet', 'Kartu Kredit', 'Cash']
 
 const RECURRING_BILLS_SQL = `-- Jalankan SQL ini di Supabase Dashboard -> SQL Editor:
@@ -86,10 +87,15 @@ export function RecurringBillsView({
   const [editingBill, setEditingBill] = useState<RecurringBill | null>(null)
   const [loggingId, setLoggingId] = useState<string | null>(null)
 
+  const categories =
+    activeScope === 'business'
+      ? [...BUSINESS_BUDGET_CATEGORIES, 'Tabungan', 'Investasi']
+      : [...PERSONAL_BUDGET_CATEGORIES, 'Tabungan', 'Investasi']
+
   // Form State
   const [name, setName] = useState('')
   const [amountStr, setAmountStr] = useState('')
-  const [category, setCategory] = useState('Bills')
+  const [category, setCategory] = useState(activeScope === 'business' ? 'Sewa & Utilitas' : 'Bills')
   const [dueDay, setDueDay] = useState(15)
   const [frequency, setFrequency] = useState<'monthly' | 'yearly'>('monthly')
   const [paymentMethod, setPaymentMethod] = useState('Transfer Bank')
@@ -126,13 +132,13 @@ export function RecurringBillsView({
   // Metrics
   const totalMonthlyCommitment = bills
     .filter((b) => b.is_active)
-    .reduce((sum, b) => sum + b.amount, 0)
+    .reduce((sum, b) => sum + (b.frequency === 'yearly' ? Math.round(b.amount / 12) : b.amount), 0)
 
   const loggedBills = bills.filter(
-    (b) => b.is_active && b.last_logged_month === currentMonthStr
+    (b) => b.is_active && isBillLoggedForPeriod(b, currentMonthStr)
   )
   const pendingBills = bills.filter(
-    (b) => b.is_active && b.last_logged_month !== currentMonthStr
+    (b) => b.is_active && !isBillLoggedForPeriod(b, currentMonthStr)
   )
   const pendingAmount = pendingBills.reduce((sum, b) => sum + b.amount, 0)
 
@@ -140,8 +146,9 @@ export function RecurringBillsView({
     setEditingBill(null)
     setName('')
     setAmountStr('')
-    setCategory('Bills')
+    setCategory(activeScope === 'business' ? 'Sewa & Utilitas' : 'Bills')
     setDueDay(15)
+    setFrequency('monthly')
     setPaymentMethod('Transfer Bank')
     setShowModal(true)
   }
@@ -221,14 +228,26 @@ export function RecurringBillsView({
 
     try {
       if (editingBill) {
-        const { error } = await supabase
+        const { data: updatedRow, error } = await supabase
           .from('recurring_bills')
           .update(billPayload)
           .eq('id', editingBill.id)
+          .select()
+          .single()
         if (error) throw error
+        if (updatedRow) {
+          setBills((prev) => prev.map((b) => (b.id === editingBill.id ? (updatedRow as RecurringBill) : b)))
+        }
       } else {
-        const { error } = await supabase.from('recurring_bills').insert(billPayload)
+        const { data: insertedRow, error } = await supabase
+          .from('recurring_bills')
+          .insert(billPayload)
+          .select()
+          .single()
         if (error) throw error
+        if (insertedRow) {
+          setBills((prev) => [...prev, insertedRow as RecurringBill])
+        }
       }
 
       toast.success(editingBill ? 'Tagihan berhasil diperbarui.' : 'Tagihan rutin ditambahkan.')
@@ -295,6 +314,7 @@ export function RecurringBillsView({
     try {
       const { error } = await supabase.from('recurring_bills').delete().eq('id', billId)
       if (error) throw error
+      setBills((prev) => prev.filter((b) => b.id !== billId))
       toast.success('Tagihan dihapus.')
     } catch (err: any) {
       const errMsg = err?.message || ''
@@ -461,7 +481,7 @@ export function RecurringBillsView({
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {bills.map((bill) => {
-            const isLoggedThisMonth = bill.last_logged_month === currentMonthStr
+            const isLoggedThisMonth = isBillLoggedForPeriod(bill, currentMonthStr)
             const isOverdue = !isLoggedThisMonth && currentDay > bill.due_day
             const daysLeft = bill.due_day - currentDay
             const isSavings = bill.category === 'Tabungan' || bill.category === 'Investasi'
@@ -497,7 +517,9 @@ export function RecurringBillsView({
                       <div className="font-numeric tabular-nums font-bold text-base text-ink">
                         {currency(bill.amount)}
                       </div>
-                      <div className="text-[10px] text-muted">per bulan</div>
+                      <div className="text-[10px] text-muted">
+                        {bill.frequency === 'yearly' ? 'per tahun' : 'per bulan'}
+                      </div>
                     </div>
                   </div>
 

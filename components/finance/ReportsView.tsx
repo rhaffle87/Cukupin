@@ -20,7 +20,15 @@ const FinancialWrappedModal = dynamic(
   { ssr: false }
 )
 
-export function ReportsView({ data, activeScope = 'business' }: { data: ReturnType<typeof useFinanceData>; activeScope?: LedgerScope }) {
+export function ReportsView({
+  data,
+  activeScope = 'business',
+  userEmail,
+}: {
+  data: ReturnType<typeof useFinanceData>
+  activeScope?: LedgerScope
+  userEmail?: string
+}) {
   const [showTemplate, setShowTemplate] = useState(false)
   const [showWrapped, setShowWrapped] = useState(false)
   const [from, setFrom] = useState(monthBounds().start)
@@ -29,9 +37,25 @@ export function ReportsView({ data, activeScope = 'business' }: { data: ReturnTy
   const { filtered, stats, comp, rule503020, bizMetrics, paymentMethods } = useMemo(() => {
     const f = data.transactions.filter(t => t.transaction_date >= from && t.transaction_date <= to)
     const s = totals(f)
+
+    // Compare selected month (derived from `from`) against its immediately preceding month
+    let refYear = new Date().getFullYear()
+    let refMonth = new Date().getMonth()
+    if (from && /^\d{4}-\d{2}/.test(from)) {
+      const [y, m] = from.split('-').map(Number)
+      if (!isNaN(y) && !isNaN(m)) {
+        refYear = y
+        refMonth = m - 1
+      }
+    }
+    const selStart = isoDate(new Date(refYear, refMonth, 1))
+    const selEnd = isoDate(new Date(refYear, refMonth + 1, 0))
+    const prevStart = isoDate(new Date(refYear, refMonth - 1, 1))
+    const prevEnd = isoDate(new Date(refYear, refMonth, 0))
+
     const c = comparator(
-      data.transactions.filter(t => t.transaction_date >= monthBounds().start && t.transaction_date <= monthBounds().end),
-      data.transactions.filter(t => t.transaction_date >= monthBounds(-1).start && t.transaction_date <= monthBounds(-1).end)
+      data.transactions.filter(t => t.transaction_date >= selStart && t.transaction_date <= selEnd),
+      data.transactions.filter(t => t.transaction_date >= prevStart && t.transaction_date <= prevEnd)
     )
     const b50 = budgetRule503020(f)
     const biz = businessProfitMetrics(f)
@@ -332,7 +356,7 @@ export function ReportsView({ data, activeScope = 'business' }: { data: ReturnTy
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <Eyebrow>PERBANDINGAN</Eyebrow>
-            <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink">Bulan ini vs bulan lalu</h2>
+            <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink">Periode terpilih vs bulan sebelumnya</h2>
           </div>
           <span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-semibold text-muted">
             hitung otomatis
@@ -528,6 +552,8 @@ export function ReportsView({ data, activeScope = 'business' }: { data: ReturnTy
         <MonthlyExpenseTemplate
           transactions={data.transactions}
           goals={data.goals}
+          userEmail={userEmail}
+          activeScope={activeScope}
           defaultMonth={from.slice(0, 7)}
           onClose={() => setShowTemplate(false)}
         />

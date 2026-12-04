@@ -68,6 +68,7 @@ export default function LandingPage() {
         <nav className="hidden items-center gap-6 text-xs font-semibold text-muted md:flex" aria-label="Navigasi Utama">
           <a href="#masalah" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Masalah</a>
           <a href="#fitur" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Fitur UMKM</a>
+          <a href="#cara-kerja" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Cara Kerja</a>
           <a href="#perbandingan" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Perbandingan</a>
           <a href="#harga" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Paket Harga</a>
           <a href="#faq" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Tanya Jawab</a>
@@ -511,6 +512,9 @@ export default function LandingPage() {
             <p className="mt-3 text-sm text-muted">
               Harga terjangkau untuk pelaku UMKM Indonesia. Tanpa iklan pop-up pinjol dan tanpa biaya tersembunyi.
             </p>
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-green/25 bg-green-soft/50 px-3 py-1 text-[11px] font-semibold text-green">
+              Akses Awal (Early Access): Seluruh fitur Pro &amp; Dual-Ledger gratis dicoba selama masa rintisan
+            </p>
 
             {/* Annual / Monthly Billing Toggle */}
             <div className="mt-7 inline-flex items-center rounded-full border border-line bg-card p-1 shadow-xs" role="group" aria-label="Pilih periode penagihan">
@@ -886,8 +890,13 @@ export default function LandingPage() {
                 <li className="pt-1">
                   <div className="rounded-xl border border-line bg-card p-3 shadow-2xs">
                     <p className="text-[10px] font-bold text-ink uppercase tracking-wider">Kontak &amp; Bantuan</p>
-                    <a href="mailto:halo@cukupin.app" className="text-[11px] text-green font-medium hover:underline block mt-0.5">
-                      halo@cukupin.app
+                    <a
+                      href="https://github.com/rhaffle87/Cukupin/issues"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-green font-medium hover:underline block mt-0.5"
+                    >
+                      GitHub Support / Issues
                     </a>
                   </div>
                 </li>
