@@ -1,3 +1,5 @@
+export type LedgerScope = 'business' | 'personal'
+
 export type Transaction = {
   id: string
   user_id: string
@@ -8,6 +10,7 @@ export type Transaction = {
   transaction_date: string
   note: string | null
   payment_method?: string | null
+  scope?: LedgerScope
   created_at: string
 }
 
@@ -18,6 +21,7 @@ export type SavingGoal = {
   target_amount: number
   current_amount: number
   deadline?: string | null
+  scope?: LedgerScope
   created_at: string
 }
 
@@ -28,6 +32,7 @@ export type WishlistItem = {
   price: number
   url?: string | null
   priority: 'Low' | 'Medium' | 'High'
+  scope?: LedgerScope
   created_at: string
 }
 
@@ -42,6 +47,7 @@ export type RecurringBill = {
   payment_method?: string | null
   is_active: boolean
   last_logged_month?: string | null
+  scope?: LedgerScope
   created_at: string
 }
 
@@ -50,6 +56,7 @@ export type CategoryBudget = {
   user_id: string
   category: string
   monthly_limit: number
+  scope?: LedgerScope
   created_at: string
 }
 

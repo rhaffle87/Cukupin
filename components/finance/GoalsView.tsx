@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import type { RecurringBill, SavingGoal, Transaction } from '@/lib/database.types'
+import type { LedgerScope, RecurringBill, SavingGoal, Transaction } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { ArrowUpRight, Calendar, CheckCircle2, Clock, Plus, Sparkles, Target, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useFinanceData } from '@/hooks/useFinanceData'
 import { currency, isoDate, shortCurrency } from '@/lib/finance'
 import confetti from 'canvas-confetti'
@@ -16,9 +17,10 @@ interface GoalsViewProps {
   supabase: SupabaseClient | null
   data: ReturnType<typeof useFinanceData>
   userId?: string
+  activeScope?: LedgerScope
 }
 
-export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
+export function GoalsView({ supabase, data, userId, activeScope = 'business' }: GoalsViewProps) {
   const [show, setShow] = useState(false)
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
@@ -31,6 +33,8 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
   const [scheduleDueDay, setScheduleDueDay] = useState(25)
   const [schedulePaymentMethod, setSchedulePaymentMethod] = useState('Transfer Bank')
   const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false)
+  const [pendingDeleteGoal, setPendingDeleteGoal] = useState<SavingGoal | null>(null)
+  const [isDeletingGoal, setIsDeletingGoal] = useState(false)
 
   function triggerCelebration() {
     try {
@@ -90,6 +94,7 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
       target_amount: parsed.data.target_amount,
       current_amount: 0,
       deadline: null,
+      scope: activeScope,
       created_at: new Date().toISOString(),
     }
 
@@ -111,6 +116,7 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
       name: parsed.data.name,
       target_amount: parsed.data.target_amount,
       current_amount: 0,
+      scope: activeScope,
     }
 
     const result = await supabase.from('saving_goals').insert(payload).select().single()
@@ -157,11 +163,12 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
           user_id: 'local-dev-user',
           type: 'expense',
           amount: numericAdd,
-          category: 'Bills',
+          category: activeScope === 'business' ? 'Operasional' : 'Bills',
           description: `Alokasi target: ${adding.name}`,
           transaction_date: isoDate(new Date()),
           note: `#tabungan Alokasi tabungan untuk ${adding.name}`,
           payment_method: 'Transfer Bank',
+          scope: activeScope,
           created_at: new Date().toISOString(),
         }
         localStorage.setItem('cukupin_local_transactions', JSON.stringify([expTx, ...localTx]))
@@ -199,21 +206,23 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
           user_id: userId,
           type: 'expense',
           amount: numericAdd,
-          category: 'Bills',
+          category: activeScope === 'business' ? 'Operasional' : 'Bills',
           description: `Alokasi target: ${adding.name}`,
           transaction_date: isoDate(new Date()),
           note: `#tabungan Alokasi tabungan untuk ${adding.name}`,
           payment_method: 'Transfer Bank',
+          scope: activeScope,
         })
         if (gTxErr && (gTxErr.message?.includes('payment_method') || gTxErr.code === 'PGRST204')) {
           await supabase.from('transactions').insert({
             user_id: userId,
             type: 'expense',
             amount: numericAdd,
-            category: 'Bills',
+            category: activeScope === 'business' ? 'Operasional' : 'Bills',
             description: `Alokasi target: ${adding.name}`,
             transaction_date: isoDate(new Date()),
             note: `#tabungan Alokasi tabungan untuk ${adding.name} [Metode: Transfer Bank]`,
+            scope: activeScope,
           })
         }
       }
@@ -230,9 +239,12 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
     }
   }
 
-  async function deleteGoal(goal: SavingGoal) {
-    if (!confirm(`Hapus target "${goal.name}"?`)) return
+  function deleteGoal(goal: SavingGoal) {
+    setPendingDeleteGoal(goal)
+  }
 
+  async function executeDeleteGoal(goal: SavingGoal) {
+    setIsDeletingGoal(true)
     const prevGoals = data.goals
     data.setGoals(prev => prev.filter(g => g.id !== goal.id))
 
@@ -242,10 +254,14 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
       const updated = localGoals.filter(g => g.id !== goal.id)
       localStorage.setItem('cukupin_local_goals', JSON.stringify(updated))
       toast.success('Target tabungan dihapus.')
+      setIsDeletingGoal(false)
+      setPendingDeleteGoal(null)
       return
     }
 
     const result = await supabase.from('saving_goals').delete().eq('id', goal.id)
+    setIsDeletingGoal(false)
+    setPendingDeleteGoal(null)
     if (result.error) {
       toast.error(result.error.message)
       data.setGoals(prevGoals)
@@ -286,6 +302,7 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
       payment_method: schedulePaymentMethod,
       is_active: true,
       user_id: userId || 'local-dev-user',
+      scope: activeScope,
     }
 
     try {
@@ -714,6 +731,21 @@ export function GoalsView({ supabase, data, userId }: GoalsViewProps) {
             <button className="button primary wide mt-2 cursor-pointer">Tambahkan dana</button>
           </form>
         </Modal>
+      )}
+
+      {pendingDeleteGoal && (
+        <ConfirmModal
+          title="Hapus Target"
+          message={
+            <>
+              Yakin ingin menghapus target <strong className="text-ink">&ldquo;{pendingDeleteGoal.name}&rdquo;</strong>?
+            </>
+          }
+          confirmLabel="Ya, Hapus"
+          busy={isDeletingGoal}
+          onConfirm={() => executeDeleteGoal(pendingDeleteGoal)}
+          onCancel={() => setPendingDeleteGoal(null)}
+        />
       )}
     </>
   )

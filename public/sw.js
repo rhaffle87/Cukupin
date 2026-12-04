@@ -1,6 +1,6 @@
-// Cukupin™ PWA Service Worker (v1.0.0)
-const CACHE_NAME = 'cukupin-cache-v1';
-const PRECACHE_ASSETS = ['/', '/manifest.webmanifest', '/icon.png', '/icon-192.png', '/apple-icon.png'];
+// Cukupin™ PWA Service Worker (v1.1.0)
+const CACHE_NAME = 'cukupin-cache-v2';
+const PRECACHE_ASSETS = ['/', '/manifest.webmanifest', '/icon.png', '/icon-192.png'];
 self.addEventListener('install', (event) => {
 	event.waitUntil(caches.open(CACHE_NAME).then((cache) => {
 		return cache.addAll(PRECACHE_ASSETS);
@@ -33,10 +33,10 @@ self.addEventListener('fetch', (event) => {
 				});
 			}
 			return networkResponse;
-		}).catch(() => {
-			// If offline and request is for a document, serve cached root
+		}).catch(async () => {
+			// If offline and request is for a document, try cached route first then root
 			if (request.mode === 'navigate') {
-				return caches.match('/');
+				return (await caches.match(request)) || (await caches.match('/'));
 			}
 			return cachedResponse;
 		});

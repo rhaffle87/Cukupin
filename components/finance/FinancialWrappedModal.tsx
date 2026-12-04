@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
-import type { Transaction } from '@/lib/database.types'
-import { currency, shortCurrency, budgetRule503020, totals, monthLabel } from '@/lib/finance'
+import type { LedgerScope, Transaction } from '@/lib/database.types'
+import { currency, shortCurrency, budgetRule503020, businessProfitMetrics, totals, monthLabel } from '@/lib/finance'
 import { Download, Sparkles, Award, ShieldCheck, TrendingUp, CheckCircle2, Share2, HeartHandshake, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -10,6 +10,7 @@ interface FinancialWrappedModalProps {
   onClose: () => void
   transactions: Transaction[]
   userName?: string
+  activeScope?: LedgerScope
 }
 
 export function FinancialWrappedModal({
@@ -17,6 +18,7 @@ export function FinancialWrappedModal({
   onClose,
   transactions,
   userName = 'Teman Cukupin™',
+  activeScope = 'business',
 }: FinancialWrappedModalProps) {
   const cardRef = useRef<HTMLDivElement>(null)
   const [isExporting, setIsExporting] = useState(false)
@@ -25,6 +27,7 @@ export function FinancialWrappedModal({
 
   const { income, expense, balance } = totals(transactions)
   const rule = budgetRule503020(transactions)
+  const biz = businessProfitMetrics(transactions)
 
   // 1. Savings Rate Score (0 - 35 pts)
   const savingsRate = income > 0 ? (balance / income) * 100 : 0
@@ -92,11 +95,28 @@ export function FinancialWrappedModal({
   }
 
   // Financial Personality Archetype
-  let archetype = 'Pengatur Santai'
-  let archetypeDesc = 'Kamu mencatat dengan rileks dan mengalir, menjaga keuangan tetap cukup tanpa tekanan berlebih.'
+  let archetype = activeScope === 'business' ? 'Pengusaha Tangguh' : 'Pengatur Santai'
+  let archetypeDesc =
+    activeScope === 'business'
+      ? 'Arus kas toko terpantau rapi setiap hari. Terus jaga rasio HPP dan pisahkan prive secara konsisten.'
+      : 'Kamu mencatat dengan rileks dan mengalir, menjaga keuangan tetap cukup tanpa tekanan berlebih.'
   let archetypeIcon = HeartHandshake
 
-  if (savingsRate >= 25 && totalScore >= 75) {
+  if (activeScope === 'business') {
+    if (biz.profitMarginPct >= 25 && totalScore >= 75) {
+      archetype = 'UMKM Profitable'
+      archetypeDesc = 'Margin laba bersih sehat dan efisiensi HPP terjaga. Siap menyisihkan dana cadangan untuk ekspansi usaha.'
+      archetypeIcon = TrendingUp
+    } else if (biz.hppRatioPct <= 45 && totalScore >= 65) {
+      archetype = 'Pengendali HPP Handal'
+      archetypeDesc = 'Belanja bahan baku sangat terkendali dibanding omzet penjualan harian maupun online.'
+      archetypeIcon = Award
+    } else {
+      archetype = 'Perintis Disiplin'
+      archetypeDesc = 'Pencatatan harian aktif membantu mendeteksi pos biaya tetap dan menjaga modal kerja tetap berputar.'
+      archetypeIcon = ShieldCheck
+    }
+  } else if (savingsRate >= 25 && totalScore >= 75) {
     archetype = 'Penabung Ulung'
     archetypeDesc = 'Disiplin mengamankan masa depan. Sebagian besar pemasukan berhasil dialokasikan ke tabungan dan impian.'
     archetypeIcon = TrendingUp
@@ -171,7 +191,7 @@ export function FinancialWrappedModal({
   }
 
   return (
-    <Modal title="Rapor Keuangan Cukupin™" onClose={onClose} className="!w-[min(540px,100%)] !max-w-[540px]">
+    <Modal title={activeScope === 'business' ? 'Rapor Kesehatan Bisnis Cukupin™' : 'Rapor Keuangan Cukupin™'} onClose={onClose} className="!w-[min(540px,100%)] !max-w-[540px]">
       <div className="flex flex-col gap-5">
         {/* Shareable Card Area */}
         <div
@@ -194,7 +214,7 @@ export function FinancialWrappedModal({
                 C
               </div>
               <span className="font-extrabold tracking-wider text-xs uppercase font-sans">
-                RAPOR CUKUPIN
+                {activeScope === 'business' ? 'RAPOR UMKM CUKUPIN' : 'RAPOR CUKUPIN'}
               </span>
             </div>
             <span className="font-mono text-[11px] text-[#BEE6CF] uppercase tracking-wider">
@@ -243,18 +263,22 @@ export function FinancialWrappedModal({
             </p>
           </div>
 
-          {/* 50/30/20 Breakdown Bars (Explicit canvas-safe positioning & solid colors) */}
+          {/* Breakdown Bars (Business HPP/Ops/Margin OR Personal 50/30/20) */}
           <div className="relative z-10 mb-6">
             <span className="text-[10px] font-bold tracking-widest text-[#B9C6BD] uppercase block mb-3">
-              ALOKASI ANGGARAN (50 / 30 / 20)
+              {activeScope === 'business' ? 'STRUKTUR BIAYA & MARGIN USAHA' : 'ALOKASI ANGGARAN (50 / 30 / 20)'}
             </span>
 
-            {/* Needs */}
+            {/* Bar 1 */}
             <div className="mb-3.5">
               <div className="flex justify-between items-center text-xs mb-2">
-                <span className="text-white/80">Kebutuhan (Needs · Target 50%)</span>
+                <span className="text-white/80">
+                  {activeScope === 'business' ? 'Bahan Baku / HPP (Target ≤ 45%)' : 'Kebutuhan (Needs · Target 50%)'}
+                </span>
                 <span className="font-mono font-bold" style={{ color: '#BEE6CF' }}>
-                  {rule.needsPct}% ({shortCurrency(rule.needs)})
+                  {activeScope === 'business'
+                    ? `${biz.hppRatioPct}% (${shortCurrency(biz.hpp)})`
+                    : `${rule.needsPct}% (${shortCurrency(rule.needs)})`}
                 </span>
               </div>
               <div
@@ -264,7 +288,7 @@ export function FinancialWrappedModal({
                 <div
                   className="rounded-full"
                   style={{
-                    width: `${Math.min(100, Math.max(0, rule.needsPct))}%`,
+                    width: `${Math.min(100, Math.max(0, activeScope === 'business' ? biz.hppRatioPct : rule.needsPct))}%`,
                     height: '8px',
                     backgroundColor: '#BEE6CF',
                   }}
@@ -272,12 +296,16 @@ export function FinancialWrappedModal({
               </div>
             </div>
 
-            {/* Wants */}
+            {/* Bar 2 */}
             <div className="mb-3.5">
               <div className="flex justify-between items-center text-xs mb-2">
-                <span className="text-white/80">Keinginan (Wants · Target 30%)</span>
+                <span className="text-white/80">
+                  {activeScope === 'business' ? 'Operasional & Tetap (Gaji, Sewa, Utilitas)' : 'Keinginan (Wants · Target 30%)'}
+                </span>
                 <span className="font-mono font-bold" style={{ color: '#F2A68D' }}>
-                  {rule.wantsPct}% ({shortCurrency(rule.wants)})
+                  {activeScope === 'business'
+                    ? `${biz.omzet > 0 ? Math.round((biz.operasional / biz.omzet) * 100) : 0}% (${shortCurrency(biz.operasional)})`
+                    : `${rule.wantsPct}% (${shortCurrency(rule.wants)})`}
                 </span>
               </div>
               <div
@@ -287,7 +315,7 @@ export function FinancialWrappedModal({
                 <div
                   className="rounded-full"
                   style={{
-                    width: `${Math.min(100, Math.max(0, rule.wantsPct))}%`,
+                    width: `${Math.min(100, Math.max(0, activeScope === 'business' ? (biz.omzet > 0 ? Math.round((biz.operasional / biz.omzet) * 100) : 0) : rule.wantsPct))}%`,
                     height: '8px',
                     backgroundColor: '#D98362',
                   }}
@@ -295,12 +323,16 @@ export function FinancialWrappedModal({
               </div>
             </div>
 
-            {/* Savings */}
+            {/* Bar 3 */}
             <div>
               <div className="flex justify-between items-center text-xs mb-2">
-                <span className="text-white/80">Sisa / Tabungan (Savings · Target 20%)</span>
+                <span className="text-white/80">
+                  {activeScope === 'business' ? 'Margin Laba Bersih (Target ≥ 20%)' : 'Sisa / Tabungan (Savings · Target 20%)'}
+                </span>
                 <span className="font-mono font-bold" style={{ color: '#B0C5F8' }}>
-                  {Math.max(0, Math.round(savingsRate))}% ({shortCurrency(Math.max(0, balance))})
+                  {activeScope === 'business'
+                    ? `${Math.max(0, biz.profitMarginPct)}% (${shortCurrency(Math.max(0, biz.netProfit))})`
+                    : `${Math.max(0, Math.round(savingsRate))}% (${shortCurrency(Math.max(0, balance))})`}
                 </span>
               </div>
               <div
@@ -310,7 +342,7 @@ export function FinancialWrappedModal({
                 <div
                   className="rounded-full"
                   style={{
-                    width: `${Math.min(100, Math.max(0, savingsRate))}%`,
+                    width: `${Math.min(100, Math.max(0, activeScope === 'business' ? biz.profitMarginPct : savingsRate))}%`,
                     height: '8px',
                     backgroundColor: '#315DCB',
                   }}

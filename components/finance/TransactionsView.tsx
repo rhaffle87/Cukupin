@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import type { Transaction } from '@/lib/database.types'
+import type { LedgerScope, Transaction } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
   AlertTriangle,
   Archive,
+  ArrowLeftRight,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -32,6 +33,8 @@ import { currency, escapeCsvField, isoDate, monthBounds } from '@/lib/finance'
 import { enqueueOfflineAction } from '@/lib/offlineQueue'
 import { generateFullBackupPayload, downloadBackupAsJson } from '@/lib/backup'
 import { trackCustomEvent } from '@/lib/analytics'
+import { getCategoriesForScope } from '@/lib/constants/ledger'
+import { formatRupiahInput, sanitizeNumericInput } from '@/lib/validations/finance'
 
 // Dynamic imports for heavy modals to reduce initial bundle size & optimize LCP/TBT
 const MonthlyExpenseTemplate = dynamic(
@@ -47,15 +50,26 @@ const RestoreJsonModal = dynamic(
   { ssr: false }
 )
 
-const categories = ['Food', 'Transport', 'Bills', 'Shopping', 'Health', 'Salary', 'Freelance', 'Other']
-
 interface TransactionsViewProps {
   supabase: SupabaseClient | null
   data: ReturnType<typeof useFinanceData>
   userId?: string
+  activeScope?: LedgerScope
+  recordPriveTransfer?: (amount: number, paymentMethod?: string, note?: string) => Promise<boolean>
 }
 
-export function TransactionsView({ supabase, data, userId }: TransactionsViewProps) {
+export function TransactionsView({
+  supabase,
+  data,
+  userId,
+  activeScope = 'business',
+  recordPriveTransfer,
+}: TransactionsViewProps) {
+  const categories = useMemo(() => {
+    const scopeCats = getCategoriesForScope(activeScope)
+    const txCats = data.transactions.map(t => t.category).filter(Boolean)
+    return Array.from(new Set([...scopeCats, ...txCats]))
+  }, [activeScope, data.transactions])
   const [activeTab, setActiveTab] = useState<'transactions' | 'bills'>('transactions')
   const [editing, setEditing] = useState<Transaction | undefined>()
   const [showForm, setShowForm] = useState(false)
@@ -68,6 +82,11 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
   const [isPurging, setIsPurging] = useState(false)
   const [pendingDeleteTx, setPendingDeleteTx] = useState<Transaction | null>(null)
   const [isDeletingTx, setIsDeletingTx] = useState(false)
+  const [showPriveModal, setShowPriveModal] = useState(false)
+  const [priveAmountStr, setPriveAmountStr] = useState('')
+  const [privePaymentMethod, setPrivePaymentMethod] = useState('Transfer Bank')
+  const [priveNote, setPriveNote] = useState('')
+  const [isTransferringPrive, setIsTransferringPrive] = useState(false)
   
   const [query, setQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState('')
@@ -372,11 +391,24 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
   return (
     <>
       <PageHeader
-        eyebrow="CATATAN"
+        eyebrow={activeScope === 'business' ? 'BUKU KAS USAHA (80%)' : 'KAS PRIBADI (20%)'}
         title="Transaksi"
-        subtitle="Catat pengeluaran dan pemasukan harianmu biar gampang dipantau."
+        subtitle={
+          activeScope === 'business'
+            ? 'Catat omzet kasir, HPP bahan baku, operasional usaha, hingga tarik prive pemilik.'
+            : 'Catat pengeluaran pribadi dan pantau jatah prive dari usahamu.'
+        }
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {activeScope === 'business' && recordPriveTransfer && (
+              <button
+                type="button"
+                onClick={() => setShowPriveModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blue/30 bg-blue-soft/60 px-3.5 py-2.5 text-xs font-bold text-blue shadow-2xs transition-all hover:bg-blue-soft active:scale-95 cursor-pointer"
+              >
+                <ArrowLeftRight size={14} /> Transfer Prive
+              </button>
+            )}
             <button
               onClick={() => { setEditing(undefined); setShowForm(true) }}
               className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-xs font-bold !text-white shadow-sm transition-all hover:bg-ink/90 active:scale-95 cursor-pointer"
@@ -501,6 +533,7 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
           setBills={data.setBills}
           logRecurringBillAsTransaction={data.logRecurringBillAsTransaction}
           goals={data.goals || []}
+          activeScope={activeScope}
         />
       ) : (
         <>
@@ -857,6 +890,7 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
             supabase={supabase}
             userId={userId}
             initial={editing}
+            activeScope={activeScope}
             onDone={(saved) => {
               setShowForm(false)
               if (saved) {
@@ -888,6 +922,7 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
         <CsvImportModal
           supabase={supabase}
           userId={userId}
+          activeScope={activeScope}
           onClose={() => setShowCsvImport(false)}
           onSuccess={() => data.refresh()}
         />
@@ -1019,6 +1054,91 @@ export function TransactionsView({ supabase, data, userId }: TransactionsViewPro
               </button>
             </div>
           </div>
+        </Modal>
+      )}
+      {showPriveModal && recordPriveTransfer && (
+        <Modal
+          title="Tarik Prive (Kas Usaha → Kas Pribadi)"
+          onClose={() => { if (!isTransferringPrive) setShowPriveModal(false) }}
+          className="max-w-md"
+        >
+          <form
+            className="space-y-4"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const num = sanitizeNumericInput(priveAmountStr)
+              if (num <= 0) {
+                toast.error('Nominal prive harus lebih dari 0.')
+                return
+              }
+              setIsTransferringPrive(true)
+              const ok = await recordPriveTransfer(num, privePaymentMethod, priveNote)
+              setIsTransferringPrive(false)
+              if (ok) {
+                setPriveAmountStr('')
+                setPriveNote('')
+                setShowPriveModal(false)
+              }
+            }}
+          >
+            <p className="text-xs text-muted leading-relaxed">
+              Mencatat penarikan gaji pemilik sebagai pengeluaran <strong className="text-ink">Prive Pemilik</strong> di Buku Kas Usaha (80%) sekaligus pemasukan di <strong className="text-blue">Kas Pribadi (20%)</strong> agar laporan laba usaha tetap murni.
+            </p>
+            <label className="block text-xs font-bold text-ink">
+              Nominal Prive (Rp)
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                value={priveAmountStr}
+                onChange={(e) => setPriveAmountStr(formatRupiahInput(e.target.value))}
+                placeholder="Misal: 2.500.000"
+                className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm font-numeric tabular-nums text-ink outline-none focus:border-blue"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-bold text-ink">
+                Metode Transfer
+                <select
+                  value={privePaymentMethod}
+                  onChange={(e) => setPrivePaymentMethod(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-xs text-ink outline-none focus:border-blue"
+                >
+                  <option value="Transfer Bank">Transfer Bank</option>
+                  <option value="Cash">Tunai / Cash</option>
+                  <option value="QRIS">QRIS</option>
+                  <option value="E-Wallet">E-Wallet</option>
+                </select>
+              </label>
+              <label className="block text-xs font-bold text-ink">
+                Catatan (opsional)
+                <input
+                  type="text"
+                  value={priveNote}
+                  onChange={(e) => setPriveNote(e.target.value)}
+                  placeholder="Gaji owner Des"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-xs text-ink outline-none focus:border-blue"
+                />
+              </label>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-line/50">
+              <button
+                type="button"
+                disabled={isTransferringPrive}
+                onClick={() => setShowPriveModal(false)}
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-muted hover:bg-black/5 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isTransferringPrive}
+                className="rounded-xl bg-ink px-4 py-2 text-xs font-bold !text-white shadow-xs hover:bg-ink/90 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+              >
+                {isTransferringPrive ? 'Mencatat...' : 'Catat Transfer Prive'}
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
     </>

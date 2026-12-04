@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import type { RecurringBill, SavingGoal } from '@/lib/database.types'
+import type { LedgerScope, RecurringBill, SavingGoal } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
   AlertTriangle,
@@ -26,6 +26,7 @@ import { toast } from 'sonner'
 import { currency } from '@/lib/finance'
 import { formatRupiahInput, sanitizeNumericInput } from '@/lib/validations/finance'
 import { Modal } from '@/components/ui/Modal'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import {
   isAutoRecurringLoggingEnabled,
   setAutoRecurringLoggingEnabled,
@@ -40,6 +41,7 @@ interface RecurringBillsViewProps {
   setBills: React.Dispatch<React.SetStateAction<RecurringBill[]>>
   logRecurringBillAsTransaction: (bill: RecurringBill) => Promise<boolean>
   goals?: SavingGoal[]
+  activeScope?: LedgerScope
 }
 
 const categories = ['Bills', 'Food', 'Transport', 'Shopping', 'Health', 'Tabungan', 'Investasi', 'Other']
@@ -76,6 +78,7 @@ export function RecurringBillsView({
   setBills,
   logRecurringBillAsTransaction,
   goals = [],
+  activeScope = 'business',
 }: RecurringBillsViewProps) {
   const [showModal, setShowModal] = useState(false)
   const [showMigrationModal, setShowMigrationModal] = useState(false)
@@ -88,7 +91,10 @@ export function RecurringBillsView({
   const [amountStr, setAmountStr] = useState('')
   const [category, setCategory] = useState('Bills')
   const [dueDay, setDueDay] = useState(15)
+  const [frequency, setFrequency] = useState<'monthly' | 'yearly'>('monthly')
   const [paymentMethod, setPaymentMethod] = useState('Transfer Bank')
+  const [pendingDeleteBill, setPendingDeleteBill] = useState<{ id: string; name: string } | null>(null)
+  const [isDeletingBill, setIsDeletingBill] = useState(false)
 
   const [autoEnabled, setAutoEnabled] = useState(() => isAutoRecurringLoggingEnabled())
   const [isAutoProcessing, setIsAutoProcessing] = useState(false)
@@ -146,6 +152,7 @@ export function RecurringBillsView({
     setAmountStr(bill.amount.toLocaleString('id-ID'))
     setCategory(bill.category)
     setDueDay(bill.due_day)
+    setFrequency(bill.frequency || 'monthly')
     setPaymentMethod(bill.payment_method || 'Transfer Bank')
     setShowModal(true)
   }
@@ -179,10 +186,11 @@ export function RecurringBillsView({
       amount: numericAmount,
       category,
       due_day: Number(dueDay),
-      frequency: 'monthly' as const,
+      frequency,
       payment_method: paymentMethod,
       is_active: true,
       user_id: userId || 'local-dev-user',
+      scope: activeScope,
     }
 
     if (userId === 'local-dev-user' || !supabase) {
@@ -265,8 +273,12 @@ export function RecurringBillsView({
     }
   }
 
-  const handleDelete = async (billId: string, billName: string) => {
-    if (!window.confirm(`Hapus tagihan rutin "${billName}"?`)) return
+  const handleDelete = (billId: string, billName: string) => {
+    setPendingDeleteBill({ id: billId, name: billName })
+  }
+
+  const executeDeleteBill = async (billId: string) => {
+    setIsDeletingBill(true)
 
     if (userId === 'local-dev-user' || !supabase) {
       const stored = localStorage.getItem('cukupin_local_bills')
@@ -275,6 +287,8 @@ export function RecurringBillsView({
       localStorage.setItem('cukupin_local_bills', JSON.stringify(filtered))
       setBills(filtered)
       toast.success('Tagihan dihapus.')
+      setIsDeletingBill(false)
+      setPendingDeleteBill(null)
       return
     }
 
@@ -294,6 +308,9 @@ export function RecurringBillsView({
         return
       }
       toast.error(`Gagal menghapus tagihan: ${errMsg || 'Terjadi kesalahan'}`)
+    } finally {
+      setIsDeletingBill(false)
+      setPendingDeleteBill(null)
     }
   }
 
@@ -608,7 +625,7 @@ export function RecurringBillsView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1.5">
                   Kategori
@@ -627,6 +644,20 @@ export function RecurringBillsView({
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-ink mb-1.5">
+                  Frekuensi
+                </label>
+                <select
+                  value={frequency}
+                  onChange={(e) => setFrequency(e.target.value as 'monthly' | 'yearly')}
+                  className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-ink"
+                >
+                  <option value="monthly">Bulanan</option>
+                  <option value="yearly">Tahunan</option>
+                </select>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1">
                 <label className="block text-xs font-semibold text-ink mb-1.5">
                   Metode Pembayaran
                 </label>
@@ -760,6 +791,21 @@ export function RecurringBillsView({
             </div>
           </div>
         </Modal>
+      )}
+
+      {pendingDeleteBill && (
+        <ConfirmModal
+          title="Hapus Tagihan Rutin"
+          message={
+            <>
+              Yakin ingin menghapus tagihan rutin <strong className="text-ink">&ldquo;{pendingDeleteBill.name}&rdquo;</strong>?
+            </>
+          }
+          confirmLabel="Ya, Hapus"
+          busy={isDeletingBill}
+          onConfirm={() => executeDeleteBill(pendingDeleteBill.id)}
+          onCancel={() => setPendingDeleteBill(null)}
+        />
       )}
     </div>
   )

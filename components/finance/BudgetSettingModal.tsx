@@ -1,11 +1,12 @@
 'use client'
 
 import React, { useState } from 'react'
-import type { CategoryBudget } from '@/lib/database.types'
+import type { CategoryBudget, LedgerScope } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Modal } from '@/components/ui/Modal'
 import { toast } from 'sonner'
 import { formatRupiahInput, sanitizeNumericInput } from '@/lib/validations/finance'
+import { getBudgetCategoriesForScope } from '@/lib/constants/ledger'
 
 interface BudgetSettingModalProps {
   onClose: () => void
@@ -13,16 +14,8 @@ interface BudgetSettingModalProps {
   setBudgets: React.Dispatch<React.SetStateAction<CategoryBudget[]>>
   supabase: SupabaseClient | null
   userId?: string
+  activeScope?: LedgerScope
 }
-
-const AVAILABLE_CATEGORIES = [
-  'Food',
-  'Transport',
-  'Bills',
-  'Shopping',
-  'Health',
-  'Other',
-]
 
 export function BudgetSettingModal({
   onClose,
@@ -30,7 +23,9 @@ export function BudgetSettingModal({
   setBudgets,
   supabase,
   userId,
+  activeScope = 'business',
 }: BudgetSettingModalProps) {
+  const AVAILABLE_CATEGORIES = getBudgetCategoriesForScope(activeScope)
   // Map existing limits to form state
   const initialMap: Record<string, string> = {}
   AVAILABLE_CATEGORIES.forEach((cat) => {
@@ -63,14 +58,19 @@ export function BudgetSettingModal({
           user_id: userId || 'local-dev-user',
           category: cat,
           monthly_limit: num,
+          scope: activeScope,
           created_at: existing?.created_at || new Date().toISOString(),
         })
       }
     })
 
     if (userId === 'local-dev-user' || !supabase) {
-      localStorage.setItem('cukupin_local_budgets', JSON.stringify(newBudgets))
-      setBudgets(newBudgets)
+      const storedRaw = localStorage.getItem('cukupin_local_budgets')
+      const existingAll: CategoryBudget[] = storedRaw ? JSON.parse(storedRaw) : []
+      const otherScopeBudgets = existingAll.filter((b) => (b.scope || 'business') !== activeScope)
+      const mergedAll = [...otherScopeBudgets, ...newBudgets]
+      localStorage.setItem('cukupin_local_budgets', JSON.stringify(mergedAll))
+      setBudgets(mergedAll)
       setSaving(false)
       toast.success('Batas budget kategori berhasil disimpan.')
       onClose()
@@ -78,8 +78,8 @@ export function BudgetSettingModal({
     }
 
     try {
-      // First delete current user budgets, then re-insert active ones
-      await supabase.from('category_budgets').delete().eq('user_id', userId)
+      // Only replace budgets for the active scope so business & personal stay isolated
+      await supabase.from('category_budgets').delete().eq('user_id', userId).eq('scope', activeScope)
 
       if (newBudgets.length > 0) {
         const { error } = await supabase.from('category_budgets').insert(
@@ -87,18 +87,22 @@ export function BudgetSettingModal({
             user_id: userId,
             category: b.category,
             monthly_limit: b.monthly_limit,
+            scope: activeScope,
           }))
         )
         if (error) throw error
       }
 
-      setBudgets(newBudgets)
+      setBudgets((prev) => [...prev.filter((b) => (b.scope || 'business') !== activeScope), ...newBudgets])
       toast.success('Batas budget kategori berhasil disimpan.')
       onClose()
     } catch (err: any) {
-      // Fallback if table doesn't exist yet on remote
-      localStorage.setItem('cukupin_local_budgets', JSON.stringify(newBudgets))
-      setBudgets(newBudgets)
+      const storedRaw = localStorage.getItem('cukupin_local_budgets')
+      const existingAll: CategoryBudget[] = storedRaw ? JSON.parse(storedRaw) : []
+      const otherScopeBudgets = existingAll.filter((b) => (b.scope || 'business') !== activeScope)
+      const mergedAll = [...otherScopeBudgets, ...newBudgets]
+      localStorage.setItem('cukupin_local_budgets', JSON.stringify(mergedAll))
+      setBudgets(mergedAll)
       toast.success('Batas budget tersimpan di perangkat lokal.')
       onClose()
     } finally {

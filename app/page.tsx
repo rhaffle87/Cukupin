@@ -7,20 +7,21 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Briefcase,
   Check,
   ChevronDown,
-  Clock,
   Coins,
   FileSpreadsheet,
-  HeartHandshake,
+  Layers,
   Lock,
   PieChart,
+  Receipt,
   ShieldCheck,
   Smartphone,
   Sparkles,
-  TrendingUp,
+  Store,
+  User,
   Wallet,
-  X,
   Zap,
 } from 'lucide-react'
 import { JsonLd } from '@/components/seo/JsonLd'
@@ -28,31 +29,32 @@ import { JsonLd } from '@/components/seo/JsonLd'
 export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [billingCycle, setBillingCycle] = useState<'annual' | 'monthly'>('annual')
+  const [previewScope, setPreviewScope] = useState<'business' | 'personal'>('business')
 
   const faqs = [
     {
       q: 'Apakah Cukupin™ gratis digunakan?',
-      a: 'Ya, fitur inti pencatatan transaksi harian, mode offline PWA, 2 akun rekening, dan ringkasan anggaran standar gratis selamanya (Rp 0). Jika membutuhkan rekening tanpa batas, target tabungan tak terbatas, dan ekspor laporan PDF/CSV rutin, kamu bisa upgrade ke Cukupin™ Pro (Rp 89.000/tahun) atau pakai opsi Pay-per-Export Rp 5.000/unduh.',
+      a: 'Ya, fitur inti pencatatan transaksi harian, mode offline PWA, 1 buku kas, dan ringkasan arus kas standar gratis selamanya (Rp 0). Jika membutuhkan Dual-Ledger UMKM + Pribadi penuh, rekening tanpa batas, dan ekspor laporan PDF/CSV rutin, kamu bisa upgrade ke Cukupin™ Pro (Rp 89.000/tahun) atau pakai opsi Pay-per-Export Rp 5.000/unduh.',
     },
     {
-      q: 'Apakah Cukupin™ meminta akses ke rekening bank saya?',
-      a: 'Tidak sama sekali. Cukupin™ tidak meminta nomor rekening, PIN, atau kata sandi bank. Kamu mencatat pengeluaran secara mandiri demi keamanan dan privasi penuh.',
+      q: 'Bagaimana pembagian fitur UMKM dan Pribadi di Cukupin™?',
+      a: 'Cukupin™ dirancang dengan fokus 80% untuk pembukuan operasional UMKM (catat omzet kasir/QRIS/ojol, HPP bahan baku, gaji kru, sewa, dan margin laba) serta 20% ruang terpisah untuk kas pribadi pemilik (Prive & tabungan keluarga) agar modal usaha tidak pernah tercampur.',
     },
     {
-      q: 'Apa itu fitur Budget Harian Aman?',
-      a: 'Budget Harian Aman membagi sisa saldomu dengan sisa hari dalam bulan berjalan secara otomatis, sehingga kamu langsung tahu batas uang yang aman dibelanjakan tiap hari.',
+      q: 'Apakah Cukupin™ meminta akses ke rekening bank atau mutasi OTP?',
+      a: 'Tidak sama sekali. Cukupin™ tidak meminta nomor rekening, PIN, atau kata sandi bank. Kamu mencatat arus kas masuk-keluar secara mandiri demi kedaulatan dan kerahasiaan data omzet usahamu.',
     },
     {
-      q: 'Apakah Cukupin™ bisa digunakan di smartphone?',
-      a: 'Bisa. Cukupin™ adalah Progressive Web App (PWA) yang bisa langsung dipasang di ponsel Android maupun iPhone tanpa perlu unduh dari App Store yang berat.',
+      q: 'Apakah bisa digunakan saat belanja di pasar atau lokasi tanpa sinyal?',
+      a: 'Bisa. Cukupin™ adalah Progressive Web App (PWA) Offline-First yang bisa langsung dipasang di HP Android, iPhone, maupun komputer kasir. Semua catatan tetap tersimpan lokal saat sinyal hilang dan otomatis tersinkronisasi saat internet kembali.',
     },
     {
-      q: 'Bagaimana keamanan data keuangan saya?',
-      a: 'Semua data transaksi dan akunmu dienkripsi menggunakan standar keamanan cloud modern dengan aturan proteksi data ketat. Data tidak dijual ke pihak ketiga.',
+      q: 'Apakah laporan Cukupin™ bisa dipakai untuk pengajuan KUR atau pelaporan pajak?',
+      a: 'Bisa. Kamu dapat mengunduh rekapitulasi buku kas bulanan ke format PDF siap cetak atau file CSV rapi dengan rincian metode pembayaran (Tunai, QRIS, E-Wallet, Transfer Bank) dan saldo berjalan.',
     },
     {
-      q: 'Bisakah saya mengekspor data pengeluaran?',
-      a: 'Bisa. Kamu bisa mengunduh riwayat transaksi dan format buku kas bulanan ke dalam format PDF rapi atau file CSV untuk dibuka di spreadsheet kapan saja.',
+      q: 'Bagaimana keamanan data keuangan usaha saya?',
+      a: 'Semua data transaksi dilindungi enkripsi cloud dengan Row-Level Security (RLS) dan dukungan kunci layar PIN 6-digit / Biometrik pada perangkat kasir. Data usaha tidak pernah dijual atau dipakai untuk iklan pihak ketiga.',
     },
   ]
 
@@ -65,9 +67,9 @@ export default function LandingPage() {
         <Brand />
         <nav className="hidden items-center gap-6 text-xs font-semibold text-muted md:flex" aria-label="Navigasi Utama">
           <a href="#masalah" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Masalah</a>
-          <a href="#fitur" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Fitur</a>
+          <a href="#fitur" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Fitur UMKM</a>
           <a href="#perbandingan" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Perbandingan</a>
-          <a href="#harga" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Harga</a>
+          <a href="#harga" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Paket Harga</a>
           <a href="#faq" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Tanya Jawab</a>
         </nav>
         <div className="flex items-center gap-3">
@@ -83,73 +85,150 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section with AEO Extraction Block */}
+      {/* Hero Section with 80:20 UMKM:Personal Positioning & Interactive Dual-Ledger Preview */}
       <section className="relative overflow-hidden px-6 pt-12 pb-16 md:pt-20 md:pb-24 text-center">
-        {/* Ambient Glow */}
-        <div className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-soft/60 blur-[100px] md:h-[520px] md:w-[520px]" />
+        <div className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-soft/60 blur-[100px] md:h-[540px] md:w-[540px]" />
 
         <div className="mx-auto max-w-4xl flex flex-col items-center">
-          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-green/20 bg-green-soft px-3.5 py-1 text-[11px] font-bold tracking-widest text-green uppercase shadow-xs transition-transform hover:scale-105">
-            <Sparkles size={13} /> Catat santai, tahu arah uangmu
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-green/20 bg-green-soft px-3.5 py-1 text-[11px] font-bold tracking-widest text-green uppercase shadow-xs">
+            <Store size={13} /> 80% Kas Usaha UMKM · 20% Kas Pribadi
           </span>
 
-          <h1 className="font-display text-[2.35rem] font-bold leading-[1.08] tracking-tight text-ink sm:text-[3.25rem] md:text-[3.85rem] lg:text-[4.2rem]">
-            Yang penting bukan banyaknya.<br />
-            <em className="text-green not-italic">Yang penting cukup.</em>
+          <h1 className="font-display text-[2.25rem] font-bold leading-[1.08] tracking-tight text-ink sm:text-[3.15rem] md:text-[3.75rem] lg:text-[4.1rem]">
+            Omzet aman terkendali.<br />
+            <em className="text-green not-italic">Modal usaha tak tercampur pribadi.</em>
           </h1>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3.5 mt-6 mb-6 w-full sm:w-auto">
+          <p className="mt-5 max-w-2xl text-sm sm:text-base leading-relaxed text-muted">
+            Buku kas digital tenang untuk pemilik kedai, warung, dan usaha mikro. Catat penjualan tunai/QRIS, kontrol HPP bahan baku, hingga pisahkan jatah gaji pemilik (<em>prive</em>) dalam satu aplikasi ringan.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3.5 mt-7 mb-7 w-full sm:w-auto">
             <Link
-              href="/auth/login"
+              href="/auth/login?plan=free"
               className="group flex h-12 w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl bg-ink px-7 text-sm font-bold !text-white shadow-xl shadow-ink/15 transition-all hover:-translate-y-0.5 hover:bg-ink/90 active:translate-y-0 focus-visible:ring-2 focus-visible:ring-green"
             >
-              Coba Sekarang
+              Mulai Buku Kas Gratis
               <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <a
-              href="#cara-kerja"
+              href="#harga"
               className="group flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-line bg-card px-6 text-sm font-bold text-ink transition-all hover:bg-paper active:scale-98 focus-visible:ring-2 focus-visible:ring-green"
             >
-              Lihat Cara Kerja
+              Lihat Paket Harga
               <ArrowDown size={14} className="text-muted transition-transform duration-200 group-hover:translate-y-0.5" />
             </a>
           </div>
 
-          {/* AEO Extraction Sentence (Strictly 25-40 words for AI citations & SERP snippets) */}
-          <blockquote className="my-2 max-w-2xl rounded-2xl border border-green/25 bg-green-soft/40 px-5 py-4 text-left text-xs sm:text-sm leading-relaxed text-ink shadow-xs">
+          {/* Interactive Dual-Ledger Preview Widget */}
+          <div className="w-full max-w-3xl rounded-[24px] border border-line bg-card p-5 sm:p-6 shadow-[0_18px_48px_rgba(30,50,73,0.08)] text-left">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line/60">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-green-soft text-green">
+                  <Layers size={16} />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted">PRATINJAU DUAL-LEDGER 80:20</p>
+                  <p className="text-xs font-bold text-ink">Satu akun, dua buku kas yang tidak saling mengotori</p>
+                </div>
+              </div>
+
+              <div className="inline-flex rounded-xl border border-line bg-paper p-1 self-start sm:self-auto" role="group" aria-label="Pilih mode pratinjau">
+                <button
+                  type="button"
+                  onClick={() => setPreviewScope('business')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    previewScope === 'business' ? 'bg-ink text-white shadow-xs' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <Store size={13} /> Usaha UMKM (80%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewScope('personal')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    previewScope === 'personal' ? 'bg-ink text-white shadow-xs' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <User size={13} /> Pribadi / Prive (20%)
+                </button>
+              </div>
+            </div>
+
+            {previewScope === 'business' ? (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted">OMZET USAHA (BULAN INI)</span>
+                  <strong className="mt-1.5 block font-numeric text-xl font-extrabold text-green tabular-nums">Rp 40.500.000</strong>
+                  <span className="mt-1 block text-[11px] text-muted">Tunai · QRIS · GoFood</span>
+                </div>
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted">HPP &amp; OPERASIONAL</span>
+                  <strong className="mt-1.5 block font-numeric text-xl font-extrabold text-coral tabular-nums">Rp 26.800.000</strong>
+                  <span className="mt-1 block text-[11px] text-muted">Bahan baku, gaji, sewa</span>
+                </div>
+                <div className="rounded-2xl border border-green/30 bg-green-soft/35 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-green">LABA BERSIH USAHA</span>
+                  <strong className="mt-1.5 block font-numeric text-xl font-extrabold text-ink tabular-nums">Rp 13.700.000</strong>
+                  <span className="mt-1 block text-[11px] font-semibold text-green">Margin Sehat 33,8%</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted">GAJI PEMILIK (PRIVE)</span>
+                  <strong className="mt-1.5 block font-numeric text-xl font-extrabold text-green tabular-nums">Rp 3.500.000</strong>
+                  <span className="mt-1 block text-[11px] text-muted">Transfer rutin dari kas usaha</span>
+                </div>
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted">PENGELUARAN RUMAH TANGGA</span>
+                  <strong className="mt-1.5 block font-numeric text-xl font-extrabold text-coral tabular-nums">Rp 2.150.000</strong>
+                  <span className="mt-1 block text-[11px] text-muted">50/30/20 terpantau terpisah</span>
+                </div>
+                <div className="rounded-2xl border border-blue/25 bg-blue-soft/35 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue">BUDGET AMAN HARIAN</span>
+                  <strong className="mt-1.5 block font-numeric text-xl font-extrabold text-ink tabular-nums">Rp 112.500/hr</strong>
+                  <span className="mt-1 block text-[11px] font-semibold text-blue">Tanpa ganggu modal toko</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* AEO Extraction Block */}
+          <blockquote className="mt-6 max-w-2xl rounded-2xl border border-green/25 bg-green-soft/40 px-5 py-4 text-left text-xs sm:text-sm leading-relaxed text-ink shadow-xs">
             <strong className="block text-[11px] uppercase tracking-wider text-green font-bold mb-1">
               Tentang Cukupin™
             </strong>
-            Cukupin™ adalah aplikasi pencatat keuangan harian gratis yang dirancang santai dan sederhana untuk memantau uang masuk, pengeluaran harian, dan budget aman tanpa rumus rumit atau integrasi bank yang membingungkan.
+            Cukupin™ adalah aplikasi pembukuan kas harian untuk UMKM mikro dan pemilik usaha yang mengutamakan pemisahan kas bisnis (80%) dan kas pribadi (20%) — ringan, bekerja luring (offline PWA), bebas iklan, dan tanpa perlu integrasi rekening bank.
           </blockquote>
 
           {/* Micro Social Proof & Security Badges */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <ShieldCheck size={16} className="text-green shrink-0" /> 100% Gratis & Tanpa Iklan
+              <ShieldCheck size={16} className="text-green shrink-0" /> Bebas Iklan Permanen
             </span>
             <span className="hidden sm:inline text-line">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Lock size={15} className="text-blue shrink-0" /> Tanpa Akses Rekening Bank
+              <Lock size={15} className="text-blue shrink-0" /> Tanpa Akses Rekening &amp; OTP
             </span>
             <span className="hidden sm:inline text-line">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Smartphone size={15} className="text-coral shrink-0" /> Bisa di HP & Laptop (PWA)
+              <Smartphone size={15} className="text-coral shrink-0" /> Siap Offline di Pasar &amp; Toko (PWA)
             </span>
           </div>
         </div>
       </section>
 
-      {/* Problem Section (PAS Framework: Problem & Agitate) */}
+      {/* Problem Section (80% UMKM Pain Points + 20% Owner Personal Mix-up) */}
       <section id="masalah" className="border-t border-line/60 bg-paper px-6 py-16 md:py-24">
         <div className="mx-auto max-w-4xl">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">MASALAH UMUM</p>
+            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">MASALAH NYATA PELAKU UMKM</p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
-              Kenapa atur uang sering bikin malas dan pusing?
+              Ramai pembeli, tapi uang kas sering menguap tanpa jejak?
             </h2>
             <p className="mt-3 text-sm text-muted">
-              Hampir semua orang punya niat mengatur keuangan. Tapi mayoritas berhenti di tengah jalan bukan karena tidak disiplin, melainkan karena sistem yang dipakai terlalu merepotkan.
+              Mayoritas usaha mikro tutup bukan karena tidak laku, melainkan karena arus kas harian gagal dipantau dan tercampur pengeluaran pribadi pemilik.
             </p>
           </div>
 
@@ -158,9 +237,9 @@ export default function LandingPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral-soft text-coral font-bold text-lg mb-4">
                 1
               </div>
-              <h3 className="font-display text-lg font-bold text-ink">Aplikasi Lain Terlalu Ribet</h3>
+              <h3 className="font-display text-lg font-bold text-ink">Uang Toko &amp; Pribadi Tercampur</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Minta akses mutasi bank, verifikasi kode OTP berulang kali, dan punya puluhan menu kompleks yang sebenarnya nggak pernah kamu butuhkan.
+                Ambil uang laci kasir buat belanja dapur atau bayar ongkir pribadi tanpa dicatat sebagai <em>prive</em> — tahu-tahu modal restock bulan depan kurang.
               </p>
             </div>
 
@@ -168,9 +247,9 @@ export default function LandingPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral-soft text-coral font-bold text-lg mb-4">
                 2
               </div>
-              <h3 className="font-display text-lg font-bold text-ink">Takut Cek Saldo Akhir Bulan</h3>
+              <h3 className="font-display text-lg font-bold text-ink">Software Akuntansi Terlalu Rumit</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Merasa nggak beli barang aneh-aneh, tapi uang gaji tiba-tiba habis begitu saja karena kebocoran halus harian yang tidak sempat terpantau.
+                Sistem akuntansi korporat memaksa paham jurnal debit-kredit, sedangkan aplikasi gratisan penuh iklan pop-up pinjol yang mengganggu saat melayani pembeli.
               </p>
             </div>
 
@@ -178,9 +257,9 @@ export default function LandingPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral-soft text-coral font-bold text-lg mb-4">
                 3
               </div>
-              <h3 className="font-display text-lg font-bold text-ink">Spreadsheet Melelahkan</h3>
+              <h3 className="font-display text-lg font-bold text-ink">Susah Bikin Rekap untuk KUR &amp; Pajak</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Niat awal pakai Excel atau Notion rapi. Tapi begitu harus buka laptop dan ketik rumus cuma buat segelas es kopi, niat itu langsung menguap.
+                Nota belanja pasar hilang, mutasi QRIS terpisah dari kas tunai, sehingga saat butuh bukti arus kas untuk pinjaman modal atau SPT, datanya tidak tersedia.
               </p>
             </div>
           </div>
@@ -193,13 +272,13 @@ export default function LandingPage() {
           <div className="rounded-[28px] border border-line bg-ink p-8 md:p-14 text-white relative overflow-hidden">
             <div className="pointer-events-none absolute -right-20 -top-20 h-[360px] w-[360px] rounded-full border border-white/10" />
             <div className="relative z-10 max-w-xl">
-              <p className="text-[10px] font-bold tracking-widest text-[#B9C6BD] uppercase">SOLUSI CUKUPIN</p>
+              <p className="text-[10px] font-bold tracking-widest text-[#B9C6BD] uppercase">FILOSOFI QUIET LEDGER (80:20)</p>
               <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
-                Cukup catat sebentar.<br />
-                <em className="text-mint not-italic">Tahu batas amanmu tiap hari.</em>
+                80% fokus jaga margin usaha.<br />
+                <em className="text-mint not-italic">20% tetap rapikan kas pribadi.</em>
               </h2>
               <p className="mt-4 text-xs sm:text-sm leading-relaxed text-[#C0CBC4]">
-                Cukupin™ membuang semua kerumitan finansial yang berlebihan. Kamu hanya perlu mencatat apa yang keluar dan masuk, lalu sistem otomatis memberi tahu berapa budget aman yang boleh kamu belanjakan hari ini.
+                Cukupin™ mengikuti prinsip pembukuan kas tunggal standar SAK EMKM yang membumi. Catat omzet &amp; HPP secepat kilat di kasir, lalu sisihkan jatah pribadi pemilik lewat fitur Prive dalam 1 klik.
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <Link
@@ -214,82 +293,97 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Core Features as Benefits */}
+      {/* Core Features Section (Strictly 4 UMKM Cards + 1 Personal/Prive Card = 80:20) */}
       <section id="fitur" className="border-t border-line/60 bg-paper px-6 py-16 md:py-24">
         <div className="mx-auto max-w-4xl">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">FITUR UTAMA</p>
+            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">FITUR UTAMA (80% UMKM · 20% PRIBADI)</p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
-              Dibuat praktis untuk rutinitas harianmu
+              Dirancang untuk ritme cepat warung, kedai &amp; toko
             </h2>
             <p className="mt-3 text-sm text-muted">
-              Fitur yang benar-benar kamu gunakan setiap hari, tanpa gimmick dan tanpa tombol berlebihan.
+              Empat pilar utama untuk mengawal kesehatan operasional bisnis, ditambah ruang khusus menjaga disiplin keuangan pribadi pemilik.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Feature 1 */}
+            {/* UMKM Feature 1 */}
             <div className="rounded-[22px] border border-line bg-card p-6 shadow-xs transition-all hover:shadow-md">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-soft text-green mb-4">
-                <Zap size={20} />
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-soft text-green">
+                  <Zap size={20} />
+                </div>
+                <span className="rounded-full bg-green-soft px-2.5 py-0.5 text-[10px] font-bold text-green uppercase">UMKM</span>
               </div>
-              <h3 className="font-display text-lg font-bold text-ink">Deteksi Kategori Otomatis</h3>
+              <h3 className="font-display text-lg font-bold text-ink">Catat Omzet &amp; HPP &lt;5 Detik (Offline)</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Ketik "kopi", "makan siang", atau "bensin", kategori langsung terpilih otomatis. Kamu selesai mencatat dalam 3 detik tanpa perlu scroll menu panjang.
+                Ketik &ldquo;biji kopi&rdquo;, &ldquo;gas LPG&rdquo;, atau &ldquo;omzet kasir&rdquo;, kategori usaha otomatis terpilih. Tetap jalan lancar saat belanja di pasar tanpa sinyal, lalu sinkron otomatis saat online.
               </p>
             </div>
 
-            {/* Feature 2 */}
+            {/* UMKM Feature 2 */}
             <div className="rounded-[22px] border border-line bg-card p-6 shadow-xs transition-all hover:shadow-md">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue mb-4">
-                <Wallet size={20} />
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue">
+                  <Wallet size={20} />
+                </div>
+                <span className="rounded-full bg-green-soft px-2.5 py-0.5 text-[10px] font-bold text-green uppercase">UMKM</span>
               </div>
-              <h3 className="font-display text-lg font-bold text-ink">Budget Harian Aman (Daily Safe Spend)</h3>
+              <h3 className="font-display text-lg font-bold text-ink">Rekonsiliasi Cash, QRIS &amp; E-Wallet</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Menghitung sisa saldo dibagi sisa hari di bulan ini secara otomatis. Kamu langsung tahu batas maksimal belanja hari ini agar tidak kehabisan uang di akhir bulan.
+                Pisahkan pencatatan uang laci kasir (Tunai), settlement QRIS, GoFood/GrabFood, dan rekening bank usaha. Cek selisih kas tutup shift dengan grafik metode pembayaran.
               </p>
             </div>
 
-            {/* Feature 3 */}
+            {/* UMKM Feature 3 */}
             <div className="rounded-[22px] border border-line bg-card p-6 shadow-xs transition-all hover:shadow-md">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral-soft text-coral mb-4">
-                <PieChart size={20} />
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coral-soft text-coral">
+                  <Receipt size={20} />
+                </div>
+                <span className="rounded-full bg-green-soft px-2.5 py-0.5 text-[10px] font-bold text-green uppercase">UMKM</span>
               </div>
-              <h3 className="font-display text-lg font-bold text-ink">Pola Pengeluaran 50/30/20</h3>
+              <h3 className="font-display text-lg font-bold text-ink">Kontrol Biaya Tetap &amp; Plafon Bahan Baku</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Memisahkan pos kebutuhan pokok (makan, tagihan, transportasi) dengan pos keinginan gaya hidup agar pengeluaran tetap terkontrol tanpa merasa tersiksa.
+                Jadwalkan sewa kios, gaji kru, token listrik, dan perpanjangan izin NIB otomatis. Pantau batas anggaran bahan baku agar margin laba usaha tetap aman sampai akhir bulan.
               </p>
             </div>
 
-            {/* Feature 4 */}
+            {/* UMKM Feature 4 */}
             <div className="rounded-[22px] border border-line bg-card p-6 shadow-xs transition-all hover:shadow-md">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-soft text-green mb-4">
-                <Coins size={20} />
-              </div>
-              <h3 className="font-display text-lg font-bold text-ink">Wishlist Anti-Belanja Impulsif</h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                Tampung barang yang pengen kamu beli di wishlist dulu. Tunda beberapa hari agar kamu bisa berpikir jernih sebelum checkout barang yang sebenarnya tidak perlu.
-              </p>
-            </div>
-
-            {/* Feature 5 (Full Width) */}
-            <div className="md:col-span-2 rounded-[22px] border border-line bg-card p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-              <div className="max-w-lg">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue mb-4">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue">
                   <FileSpreadsheet size={20} />
                 </div>
+                <span className="rounded-full bg-green-soft px-2.5 py-0.5 text-[10px] font-bold text-green uppercase">UMKM</span>
+              </div>
+              <h3 className="font-display text-lg font-bold text-ink">Laporan Pembukuan PDF &amp; CSV Siap KUR</h3>
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                Ekspor laporan arus kas bulanan berstandar rapi dengan running total dan Rapor Kesehatan Bisnis (margin laba &amp; rasio HPP) untuk syarat pembiayaan maupun pajak UMKM.
+              </p>
+            </div>
+
+            {/* Personal / Prive Feature (20% Allocation — Full Width Card) */}
+            <div className="md:col-span-2 rounded-[22px] border border-blue/25 bg-card p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+              <div className="max-w-lg">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue">
+                    <Briefcase size={20} />
+                  </div>
+                  <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-[10px] font-bold text-blue uppercase">20% Kas Pribadi &amp; Prive</span>
+                </div>
                 <h3 className="font-display text-lg sm:text-xl font-bold text-ink">
-                  Format Rekapitulasi & Laporan PDF Bulanan
+                  Pemisahan Prive Pemilik, Budget 50/30/20 &amp; Wishlist Anti-Impulsif
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  Butuh rekapitulasi rapi untuk arsip pribadi atau evaluasi keuangan bersama pasangan? Ekspor laporan bulanan lengkap dengan running total ke PDF bersih atau file CSV kapan saja.
+                  Tarik gaji pemilik (<em>Prive</em>) dari buku kas usaha langsung ke buku kas pribadi tanpa merusak laporan laba rugi. Pantau anggaran rumah tangga, target tabungan, dan tahan pembelian alat konsumtif di satu tempat terpisah.
                 </p>
               </div>
               <Link
                 href="/auth/login"
                 className="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-xs font-bold !text-white hover:bg-ink/90 active:scale-95 transition-all"
               >
-                Coba Fiturnya Sekarang
+                Coba Dual-Ledger Sekarang
               </Link>
             </div>
           </div>
@@ -302,7 +396,7 @@ export default function LandingPage() {
           <div className="text-center max-w-2xl mx-auto mb-12">
             <p className="text-[10px] font-bold tracking-widest text-slate uppercase">CARA KERJA</p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
-              Tiga langkah santai menuju keuangan yang tenang
+              Tiga langkah santai rapikan kas usaha dan pribadi
             </h2>
           </div>
 
@@ -311,9 +405,9 @@ export default function LandingPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-bold text-white mb-4">
                 1
               </span>
-              <h3 className="font-display text-base font-bold text-ink">Catat dalam 3 Detik</h3>
+              <h3 className="font-display text-base font-bold text-ink">Catat Shift &amp; Belanja Bahan</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Buka Cukupin™ dari home screen HP. Masukkan nominal dan nama pengeluaran saat kamu baru saja selesai transaksi.
+                Input omzet harian (Tunai, QRIS, GoFood) dan nota belanja pasar dalam &lt;5 detik lewat ikon PWA di layar HP atau tablet kasir.
               </p>
             </div>
 
@@ -321,9 +415,9 @@ export default function LandingPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green text-xs font-bold text-white mb-4">
                 2
               </span>
-              <h3 className="font-display text-base font-bold text-ink">Lihat Budget Harian Aman</h3>
+              <h3 className="font-display text-base font-bold text-ink">Pisahkan Prive ke Kas Pribadi</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Dashboard langsung menghitung sisa saldo dan batas belanja aman per hari secara real-time.
+                Ambil jatah gaji pemilik lewat satu klik transfer Prive. Laba usaha tetap murni, kebutuhan rumah tangga tetap terkendali.
               </p>
             </div>
 
@@ -331,9 +425,9 @@ export default function LandingPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue text-xs font-bold text-white mb-4">
                 3
               </span>
-              <h3 className="font-display text-base font-bold text-ink">Santai Sampai Akhir Bulan</h3>
+              <h3 className="font-display text-base font-bold text-ink">Unduh Rapor &amp; Siap Ekspansi</h3>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Nggak ada lagi kepanikan tanggal tua. Kamu selalu tahu posisi keuanganmu dengan tenang dan terkendali.
+                Akhir bulan tinggal cek Margin Laba, sisihkan dana cadangan alat lewat Target Tabungan, dan unduh PDF/CSV kapan saja dibutuhkan.
               </p>
             </div>
           </div>
@@ -346,14 +440,13 @@ export default function LandingPage() {
           <div className="text-center max-w-2xl mx-auto mb-12">
             <p className="text-[10px] font-bold tracking-widest text-slate uppercase">PERBANDINGAN JUJUR</p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
-              Bagaimana Cukupin™ dibanding alternatif lain?
+              Kenapa UMKM mikro memilih Cukupin™?
             </h2>
             <p className="mt-3 text-sm text-muted">
-              Kami percaya transparansi. Ini perbedaan nyata antara Cukupin™, aplikasi perbankan konvensional, dan catatan manual di Excel.
+              Perbandingan transparan antara Cukupin™, software akuntansi korporat, dan catatan manual di Excel atau buku tulis.
             </p>
           </div>
 
-          {/* Mobile Table Scroll Indicator */}
           <p className="md:hidden text-center text-[10px] text-muted mb-2.5 italic">
             ← Geser tabel ke kanan untuk melihat perbandingan lengkap →
           </p>
@@ -364,42 +457,42 @@ export default function LandingPage() {
                 <tr className="border-b border-line bg-paper/80">
                   <th scope="col" className="p-4 font-bold text-ink">Kriteria</th>
                   <th scope="col" className="p-4 font-bold text-green bg-green-soft/40">Cukupin™</th>
-                  <th scope="col" className="p-4 font-bold text-muted">Aplikasi Bank & Fintech</th>
-                  <th scope="col" className="p-4 font-bold text-muted">Excel & Buku Kas</th>
+                  <th scope="col" className="p-4 font-bold text-muted">Software Akuntansi Besar</th>
+                  <th scope="col" className="p-4 font-bold text-muted">Buku Kas Tulis / Excel</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
                 <tr>
-                  <th scope="row" className="p-4 font-semibold text-ink text-left">Biaya Aplikasi</th>
-                  <td className="p-4 text-green font-bold bg-green-soft/20">Freemium (Gratis / Pro Rp 89rb/thn)</td>
-                  <td className="p-4 text-muted">Gratis dengan iklan atau langganan</td>
-                  <td className="p-4 text-muted">Gratis</td>
+                  <th scope="row" className="p-4 font-semibold text-ink text-left">Biaya &amp; Iklan</th>
+                  <td className="p-4 text-green font-bold bg-green-soft/20">Freemium (Gratis / Pro Rp 89rb/thn) · 0 Iklan</td>
+                  <td className="p-4 text-muted">Rp 150rb–300rb/bulan</td>
+                  <td className="p-4 text-muted">Gratis (rawan rusak/hilang)</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="p-4 font-semibold text-ink text-left">Akses Rekening & OTP</th>
-                  <td className="p-4 text-green font-bold bg-green-soft/20">Tidak Butuh (Privasi Penuh)</td>
-                  <td className="p-4 text-coral">Wajib hubung akun bank & OTP</td>
-                  <td className="p-4 text-muted">Tidak Butuh</td>
+                  <th scope="row" className="p-4 font-semibold text-ink text-left">Pemisahan Kas UMKM &amp; Pribadi</th>
+                  <td className="p-4 text-green font-bold bg-green-soft/20">Dual-Ledger 80:20 + Transfer Prive</td>
+                  <td className="p-4 text-muted">Harus buat 2 perusahaan terpisah</td>
+                  <td className="p-4 text-muted">Sering tercampur di satu buku</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="p-4 font-semibold text-ink text-left">Kecepatan Catat Harian</th>
-                  <td className="p-4 text-green font-bold bg-green-soft/20">&lt; 3 Detik (Auto Kategori)</td>
-                  <td className="p-4 text-muted">Lambat (Banyak menu)</td>
-                  <td className="p-4 text-muted">Repot (Perlu buka laptop)</td>
+                  <th scope="row" className="p-4 font-semibold text-ink text-left">Kecepatan Catat di Kasir / Pasar</th>
+                  <td className="p-4 text-green font-bold bg-green-soft/20">&lt; 5 Detik &amp; Jalan Offline (PWA)</td>
+                  <td className="p-4 text-muted">Lambat (wajib sinyal &amp; banyak form)</td>
+                  <td className="p-4 text-muted">Repot rekap ulang di akhir bulan</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="p-4 font-semibold text-ink text-left">Fitur Budget Aman Harian</th>
-                  <td className="p-4 text-green font-bold bg-green-soft/20">Tersedia Otomatis</td>
-                  <td className="p-4 text-muted">Jarang Ada</td>
-                  <td className="p-4 text-muted">Harus bikin rumus manual</td>
+                  <th scope="row" className="p-4 font-semibold text-ink text-left">Kerahasiaan Data Omzet</th>
+                  <td className="p-4 text-green font-bold bg-green-soft/20">Tanpa Akses Bank &amp; Tanpa Jual Data</td>
+                  <td className="p-4 text-muted">Terkoneksi pihak ketiga</td>
+                  <td className="p-4 text-muted">Lokal saja (tanpa backup cloud)</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="p-4 font-semibold text-ink text-left">Sinkronisasi Otomatis Bank</th>
+                  <th scope="row" className="p-4 font-semibold text-ink text-left">Modul Inventaris Gudang SKU</th>
                   <td className="p-4 text-muted bg-green-soft/20">
-                    Tidak ada <span className="text-[10px] text-muted block font-normal">(Mengutamakan kesadaran mencatat mandiri)</span>
+                    Fokus Arus Kas &amp; HPP <span className="text-[10px] text-muted block font-normal">(Bukan aplikasi gudang ratusan SKU)</span>
                   </td>
-                  <td className="p-4 text-green font-semibold">Ada otomatis</td>
-                  <td className="p-4 text-muted">Tidak ada</td>
+                  <td className="p-4 text-green font-semibold">Lengkap (Kompleks)</td>
+                  <td className="p-4 text-muted">Manual</td>
                 </tr>
               </tbody>
             </table>
@@ -413,10 +506,10 @@ export default function LandingPage() {
           <div className="text-center max-w-2xl mx-auto mb-10">
             <p className="text-[10px] font-bold tracking-widest text-slate uppercase">PILIHAN PAKET TRANSPARAN</p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
-              Mulai gratis selamanya, upgrade saat butuh lebih.
+              Mulai gratis selamanya, upgrade saat usaha bertumbuh.
             </h2>
             <p className="mt-3 text-sm text-muted">
-              Tanpa iklan pop-up, tanpa jual data pribadi. Pilih paket yang paling pas dengan kebutuhan arus kasmu.
+              Harga terjangkau untuk pelaku UMKM Indonesia. Tanpa iklan pop-up pinjol dan tanpa biaya tersembunyi.
             </p>
 
             {/* Annual / Monthly Billing Toggle */}
@@ -459,7 +552,7 @@ export default function LandingPage() {
             <div className="flex flex-col rounded-[24px] border border-line bg-card p-6 sm:p-7 shadow-xs">
               <div>
                 <h3 className="font-display text-xl font-bold text-ink">Paket Free</h3>
-                <p className="mt-1 text-xs text-muted">Untuk pencatatan harian pribadi &amp; pemula</p>
+                <p className="mt-1 text-xs text-muted">Untuk usaha rintisan &amp; pencatatan pribadi dasar</p>
               </div>
 
               <div className="mt-6 pb-6 border-b border-line/60">
@@ -467,7 +560,7 @@ export default function LandingPage() {
                   <span className="font-numeric text-3xl sm:text-4xl font-bold tracking-tight text-ink">Rp 0</span>
                   <span className="text-xs font-medium text-muted">/ selamanya</span>
                 </div>
-                <p className="mt-1.5 text-[11px] text-muted">Tanpa kartu kredit &amp; tanpa iklan</p>
+                <p className="mt-1.5 text-[11px] text-muted">Tanpa kartu kredit &amp; bebas iklan</p>
               </div>
 
               <ul className="mt-6 flex-1 space-y-3 text-xs text-ink">
@@ -477,24 +570,24 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                  <span>Mode Luring (Offline-First PWA)</span>
+                  <span>Mode Luring (Offline-First PWA di HP &amp; Laptop)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                  <span>Maksimal 2 akun rekening / dompet digital</span>
+                  <span>Maksimal 2 metode/kantong kas (Tunai &amp; QRIS)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                  <span>5 kategori pengeluaran dinamis</span>
+                  <span>5 kategori anggaran dinamis</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                  <span>Ringkasan anggaran bulanan standar</span>
+                  <span>Ringkasan arus kas bulanan standar</span>
                 </li>
               </ul>
 
               <Link
-                href="/auth/login"
+                href="/auth/login?plan=free"
                 className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-98"
               >
                 Mulai Gratis
@@ -505,13 +598,13 @@ export default function LandingPage() {
             <div className="relative flex flex-col rounded-[24px] border-2 border-green bg-card p-6 sm:p-7 shadow-xl shadow-green/10">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-green px-3.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm">
-                  <Sparkles size={11} /> Paling Populer
+                  <Sparkles size={11} /> Terbaik untuk UMKM
                 </span>
               </div>
 
               <div>
                 <h3 className="font-display text-xl font-bold text-ink">Cukupin™ Pro</h3>
-                <p className="mt-1 text-xs text-muted">Untuk first-jobbers, freelancer &amp; UMKM mikro</p>
+                <p className="mt-1 text-xs text-muted">Untuk kedai, toko online, freelancer &amp; UMKM aktif</p>
               </div>
 
               <div className="mt-6 pb-6 border-b border-line/60">
@@ -535,11 +628,11 @@ export default function LandingPage() {
                 <ul className="space-y-3 text-xs text-ink">
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                    <span>Akun rekening &amp; e-wallet <strong>tak terbatas</strong></span>
+                    <span><strong>Dual-Ledger 80:20:</strong> Buku Kas Usaha &amp; Kas Pribadi terpisah</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                    <span>Target tabungan &amp; wishlist anti-impulsif tak terbatas</span>
+                    <span>Rekening, e-wallet &amp; kas laci <strong>tak terbatas</strong></span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
@@ -547,17 +640,17 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                    <span>Kustomisasi kategori &amp; Rapor Finansial lengkap</span>
+                    <span>Rapor Kesehatan Bisnis (Margin Laba &amp; Rasio HPP)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                    <span>Sinkronisasi awan terenkripsi lintas perangkat</span>
+                    <span>Target modal ekspansi &amp; wishlist aset Capex tak terbatas</span>
                   </li>
                 </ul>
               </div>
 
               <Link
-                href="/auth/login"
+                href={`/auth/login?plan=${billingCycle === 'annual' ? 'pro-annual' : 'pro-monthly'}`}
                 className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink text-xs font-bold !text-white shadow-md transition-all hover:bg-ink/90 active:scale-98"
               >
                 <span>Pilih Cukupin™ Pro</span>
@@ -569,7 +662,7 @@ export default function LandingPage() {
             <div className="flex flex-col rounded-[24px] border border-line bg-card p-6 sm:p-7 shadow-xs">
               <div>
                 <h3 className="font-display text-xl font-bold text-ink">Pay-per-Export</h3>
-                <p className="mt-1 text-xs text-muted">Untuk kebutuhan ekspor laporan resmi sesekali</p>
+                <p className="mt-1 text-xs text-muted">Untuk cetak laporan resmi KUR atau pajak sesekali</p>
               </div>
 
               <div className="mt-6 pb-6 border-b border-line/60">
@@ -587,11 +680,11 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-blue" />
-                  <span>Format rapi siap untuk pelaporan pajak (SPT) atau kredit</span>
+                  <span>Format rapi siap untuk pengajuan KUR atau pelaporan SPT</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-blue" />
-                  <span>Opsi fleksibel untuk seluruh pengguna Paket Free</span>
+                  <span>Berlaku fleksibel bagi seluruh pengguna Paket Free</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-blue" />
@@ -600,17 +693,17 @@ export default function LandingPage() {
               </ul>
 
               <Link
-                href="/auth/login"
+                href="/auth/login?plan=pay-per-export"
                 className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-98"
               >
-                Coba Ekspor Laporan
+                Gunakan Saat Butuh
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Interactive FAQ Section with Schema-ready items */}
+      {/* Interactive FAQ Section */}
       <section id="faq" className="border-t border-line/60 bg-paper px-6 py-16 md:py-24">
         <div className="mx-auto max-w-3xl">
           <div className="text-center mb-12">
@@ -619,7 +712,7 @@ export default function LandingPage() {
               Ada yang ingin kamu tanyakan?
             </h2>
             <p className="mt-2 text-sm text-muted">
-              Jawaban singkat dan jelas seputar cara kerja, privasi, dan fitur Cukupin™.
+              Jawaban singkat dan jelas seputar pembukuan UMKM, pemisahan kas pribadi, dan paket Cukupin™.
             </p>
           </div>
 
@@ -632,14 +725,13 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="flex w-full items-center justify-between p-5 text-left text-xs sm:text-sm font-bold text-ink focus-visible:outline-none"
+                  className="flex w-full items-center justify-between p-5 text-left text-xs sm:text-sm font-bold text-ink focus-visible:outline-none cursor-pointer"
                   aria-expanded={openFaq === i}
                 >
                   <span>{f.q}</span>
                   <ChevronDown
                     size={16}
-                    className={`text-muted transition-transform duration-200 ${openFaq === i ? 'rotate-180 text-green' : ''
-                      }`}
+                    className={`text-muted transition-transform duration-200 ${openFaq === i ? 'rotate-180 text-green' : ''}`}
                   />
                 </button>
                 {openFaq === i && (
@@ -657,7 +749,6 @@ export default function LandingPage() {
       <section className="border-t border-line/60 bg-paper px-6 py-16 md:py-24">
         <div className="mx-auto max-w-4xl">
           <div className="relative overflow-hidden rounded-[28px] bg-ink p-8 sm:p-12 md:p-16 text-center text-white shadow-2xl">
-            {/* Background Rings */}
             <div className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-[450px] w-[450px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 shadow-[0_0_0_40px_rgba(255,255,255,0.02)]" />
 
             <div className="relative z-10 max-w-xl mx-auto flex flex-col items-center">
@@ -665,16 +756,16 @@ export default function LandingPage() {
                 MULAI HARI INI
               </span>
               <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight">
-                Nggak perlu nunggu awal bulan buat mulai tenang soal uang.
+                Usaha makin sehat saat omzet dan kas pribadi tidak lagi tercampur.
               </h2>
               <p className="mt-4 text-xs sm:text-sm leading-relaxed text-[#C0CBC4] max-w-md">
-                Catat santai pengeluaran pertamamu sekarang. Gratis, tanpa perlu sambung rekening, dan langsung bisa dipakai dalam hitungan detik.
+                Catat penjualan dan belanja bahan pertamamu sekarang. Gratis dimulai, bebas iklan, dan bisa dipasang di ponsel kasir dalam hitungan detik.
               </p>
               <Link
-                href="/auth/login"
+                href="/auth/login?plan=free"
                 className="mt-8 group inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-8 text-sm font-bold text-ink shadow-lg transition-all hover:bg-[#F0F1EA] active:scale-95 focus-visible:ring-2 focus-visible:ring-green"
               >
-                Coba Sekarang
+                Mulai Buku Kas Gratis
                 <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
@@ -682,25 +773,21 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Revamped Comprehensive Footer */}
+      {/* Footer */}
       <footer className="border-t border-line/80 bg-[#FAFAF8] text-xs text-muted relative overflow-hidden">
-        {/* Subtle accent bar */}
         <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-green/30 to-transparent" />
 
         <div className="mx-auto max-w-6xl px-6 pt-14 pb-12 sm:pt-16 sm:pb-14 md:px-12">
-          {/* Main 4-Column Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-line/60">
-            {/* Col 1: Brand & Mission */}
             <div className="lg:col-span-5 flex flex-col items-start gap-4">
               <Brand />
               <p className="text-xs leading-relaxed text-muted max-w-sm">
-                Pencatatan keuangan mandiri tanpa rumus rumit, tanpa akses rekening bank, dan 100% bebas biaya. Dirancang untuk membantu kamu mengontrol pengeluaran dengan tenang setiap hari.
+                Buku kas digital tenang untuk UMKM mikro (80%) dan keuangan pribadi pemilik (20%). Tanpa akses rekening bank, siap offline (PWA), dan bebas iklan selamanya.
               </p>
 
-              {/* Trust Badges */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-[11px] font-medium text-ink shadow-2xs">
-                  <ShieldCheck size={13} className="text-green" /> 100% Mandiri & Terenkripsi
+                  <ShieldCheck size={13} className="text-green" /> 100% Mandiri &amp; Terenkripsi
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-[11px] font-medium text-ink shadow-2xs">
                   <span className="relative flex h-2 w-2">
@@ -712,7 +799,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Col 2: Navigasi Cepat */}
             <div className="lg:col-span-2">
               <h4 className="font-display text-xs font-bold text-ink uppercase tracking-wider mb-4">
                 Navigasi
@@ -720,12 +806,12 @@ export default function LandingPage() {
               <ul className="space-y-2.5 text-xs">
                 <li>
                   <a href="#masalah" className="text-muted hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded">
-                    Masalah Keuangan
+                    Masalah UMKM
                   </a>
                 </li>
                 <li>
                   <a href="#fitur" className="text-muted hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded">
-                    Fitur Utama
+                    Fitur 80:20
                   </a>
                 </li>
                 <li>
@@ -751,27 +837,26 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Col 3: Fitur Unggulan */}
             <div className="lg:col-span-3">
               <h4 className="font-display text-xs font-bold text-ink uppercase tracking-wider mb-4">
-                Fitur Unggulan
+                Kapabilitas Utama
               </h4>
               <ul className="space-y-2.5 text-xs">
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-green" />
-                  <span className="text-muted">Budget Harian Aman</span>
+                  <span className="text-muted">Dual-Ledger UMKM &amp; Pribadi</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-blue" />
-                  <span className="text-muted">Deteksi Kategori Otomatis</span>
+                  <span className="text-muted">Rekonsiliasi Cash, QRIS &amp; E-Wallet</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-coral" />
-                  <span className="text-muted">Wishlist Anti-Impulsif</span>
+                  <span className="text-muted">Kontrol HPP &amp; Tagihan Tetap</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-green" />
-                  <span className="text-muted">Template Laporan Bulanan</span>
+                  <span className="text-muted">Ekspor Laporan PDF &amp; CSV</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-slate" />
@@ -780,10 +865,9 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Col 4: Keamanan & Legalitas */}
             <div className="lg:col-span-2">
               <h4 className="font-display text-xs font-bold text-ink uppercase tracking-wider mb-4">
-                Legal & Privasi
+                Legal &amp; Privasi
               </h4>
               <ul className="space-y-2.5 text-xs">
                 <li>
@@ -793,7 +877,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <Link href="/legal/terms" className="text-muted hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded">
-                    Syarat & Ketentuan
+                    Syarat &amp; Ketentuan
                   </Link>
                 </li>
                 <li>
@@ -801,7 +885,7 @@ export default function LandingPage() {
                 </li>
                 <li className="pt-1">
                   <div className="rounded-xl border border-line bg-card p-3 shadow-2xs">
-                    <p className="text-[10px] font-bold text-ink uppercase tracking-wider">Kontak & Bantuan</p>
+                    <p className="text-[10px] font-bold text-ink uppercase tracking-wider">Kontak &amp; Bantuan</p>
                     <a href="mailto:halo@cukupin.app" className="text-[11px] text-green font-medium hover:underline block mt-0.5">
                       halo@cukupin.app
                     </a>
@@ -811,13 +895,13 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Bottom Bar */}
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-muted">
             <p>&copy; {new Date().getFullYear()} Cukupin™. Hak Cipta Dilindungi.</p>
             <p className="text-center sm:text-left text-[11px]">
-              Dibuat dengan cermat untuk ketenangan finansial harian.
+              Dibuat dengan cermat untuk pertumbuhan UMKM &amp; ketenangan finansial harian.
             </p>
             <button
+              type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors cursor-pointer group"
               aria-label="Kembali ke bagian atas halaman"

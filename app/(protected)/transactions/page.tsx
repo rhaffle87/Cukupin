@@ -6,5 +6,13 @@ import { TransactionsView } from '@/components/finance/TransactionsView'
 
 export default function TransactionsPage() {
   const finance = useFinance()
-  return <TransactionsView supabase={finance.supabase} data={finance} userId={finance.user?.id} />
+  return (
+    <TransactionsView
+      supabase={finance.supabase}
+      data={finance}
+      userId={finance.user?.id}
+      activeScope={finance.activeScope}
+      recordPriveTransfer={finance.recordPriveTransfer}
+    />
+  )
 }

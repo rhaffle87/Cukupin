@@ -6,5 +6,5 @@ import { GoalsView } from '@/components/finance/GoalsView'
 
 export default function GoalsPage() {
   const finance = useFinance()
-  return <GoalsView supabase={finance.supabase} data={finance} userId={finance.user?.id} />
+  return <GoalsView supabase={finance.supabase} data={finance} userId={finance.user?.id} activeScope={finance.activeScope} />
 }

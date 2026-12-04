@@ -1,12 +1,12 @@
 import React, { useMemo, useState, useRef } from 'react'
-import type { Transaction } from '@/lib/database.types'
+import type { LedgerScope, Transaction } from '@/lib/database.types'
 import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronRight, CircleDollarSign, Plus, Wallet, Receipt, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Eyebrow } from '@/components/ui/Eyebrow'
 import { TransactionRow } from './TransactionRow'
-import { categoryBreakdown, currency, dailySeries, monthBounds, monthLabel, shortCurrency, totals, calculateDailySafeSpend } from '@/lib/finance'
+import { businessProfitMetrics, categoryBreakdown, currency, dailySeries, monthBounds, monthLabel, shortCurrency, totals, calculateDailySafeSpend } from '@/lib/finance'
 import { useFinanceData } from '@/hooks/useFinanceData'
 import { CategoryBudgetWidget } from './CategoryBudgetWidget'
 import { SupabaseClient } from '@supabase/supabase-js'
@@ -309,41 +309,54 @@ interface DashboardViewProps {
   data: ReturnType<typeof useFinanceData>
   user: { id?: string; email?: string } | null
   supabase?: SupabaseClient | null
+  activeScope?: LedgerScope
 }
 
-export function DashboardView({ data, user, supabase }: DashboardViewProps) {
+export function DashboardView({ data, user, supabase, activeScope = 'business' }: DashboardViewProps) {
   const [showWrapped, setShowWrapped] = useState(false)
   const [barRange, setBarRange] = useState<'30d' | '7d'>('30d')
 
-  const { monthTx, stats, series, breakdown, insight, safeSpend } = useMemo(() => {
+  const { monthTx, stats, bizMetrics, series, breakdown, insight, safeSpend } = useMemo(() => {
     const current = monthBounds()
     const tx = data.transactions.filter(t => t.transaction_date >= current.start && t.transaction_date <= current.end)
     const st = totals(tx)
+    const biz = businessProfitMetrics(tx)
     const bd = categoryBreakdown(tx)
     const safe = calculateDailySafeSpend(st.balance)
 
-    let ins = 'Mulai catat transaksi pertamamu biar pola pengeluaranmu terlihat jelas.'
+    let ins = activeScope === 'business'
+      ? 'Mulai catat omzet dan belanja bahan usaha pertamamu hari ini.'
+      : 'Mulai catat transaksi pertamamu biar pola pengeluaranmu terlihat jelas.'
     if (bd.length > 0 && st.expense > 0) {
       const top = bd[0]
       const pct = Math.round((top.value / st.expense) * 100)
-      if (st.balance >= 0) {
+      if (activeScope === 'business') {
+        if (st.balance >= 0) {
+          ins = `Margin laba usaha bulan ini ${biz.profitMarginPct}% (HPP ${biz.hppRatioPct}% dari omzet). Pos biaya terbesar: ${top.name} (${pct}%). Plafon belanja aman ~${shortCurrency(safe.dailyAllowance)}/hari.`
+        } else {
+          ins = `Arus kas usaha sementara defisit karena biaya awal bulan di ${top.name} (${pct}%). Pantau omzet harian dan tahan belanja non-prioritas.`
+        }
+      } else if (st.balance >= 0) {
         ins = `Pengeluaran terbanyakmu ada di ${top.name} (${pct}%). Budget amanmu sekitar ${shortCurrency(safe.dailyAllowance)}/hari untuk ${safe.remainingDays} hari ke depan.`
       } else {
         ins = `Pengeluaran bulan ini sedikit melebihi pemasukan, paling besar di ${top.name} (${pct}%). Yuk atur pengeluaran berikutnya lebih santai.`
       }
     } else if (tx.length > 0 && st.expense === 0) {
-      ins = 'Pemasukan bulan ini tercatat rapi. Belum ada pengeluaran yang dicatat.'
+      ins = activeScope === 'business'
+        ? 'Omzet usaha tercatat rapi. Belum ada biaya operasional atau bahan baku yang dicatat.'
+        : 'Pemasukan bulan ini tercatat rapi. Belum ada pengeluaran yang dicatat.'
     }
 
     return {
       monthTx: tx,
       stats: st,
+      bizMetrics: biz,
       series: dailySeries(data.transactions),
       breakdown: bd,
       insight: ins,
       safeSpend: safe,
     }
-  }, [data.transactions])
+  }, [data.transactions, activeScope])
 
   if (data.loading) return <DashboardSkeleton />
 
@@ -356,13 +369,19 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
         <div className="pointer-events-none absolute -right-14 -top-20 h-[380px] w-[380px] rounded-full border border-white/[0.08] shadow-[0_0_0_28px_rgba(255,255,255,0.018),0_0_0_64px_rgba(255,255,255,0.012)]" />
 
         <div className="relative z-10 max-w-[500px]">
-          <p className="text-[11px] font-bold tracking-widest text-[#B9C6BD] uppercase">{monthLabel().toUpperCase()}</p>
+          <p className="text-[11px] font-bold tracking-widest text-[#B9C6BD] uppercase">
+            {monthLabel().toUpperCase()} · {activeScope === 'business' ? 'BUKU KAS USAHA (80% UMKM)' : 'KAS PRIBADI (20% OWNER)'}
+          </p>
           <h1 className="mt-2.5 font-display text-[1.85rem] xs:text-[2.15rem] sm:text-4xl md:text-[2.35rem] lg:text-[2.6rem] font-bold leading-tight tracking-tight">
             Halo, {firstName}.<br />
-            <em className="text-mint not-italic">Cek uangmu bulan ini.</em>
+            <em className="text-mint not-italic">
+              {activeScope === 'business' ? 'Pantau kas usahamu bulan ini.' : 'Cek uang pribadimu bulan ini.'}
+            </em>
           </h1>
           <p className="mt-4 sm:mt-5 max-w-[340px] text-[13px] sm:text-sm leading-relaxed text-[#C0CBC4] md:max-w-[420px]">
-            Pantau pengeluaran hari ini biar tetap santai sampai akhir bulan.
+            {activeScope === 'business'
+              ? 'Catat omzet, kontrol HPP bahan baku, dan pisahkan prive pemilik agar modal toko tetap aman.'
+              : 'Kelola jatah prive dan pengeluaran rumah tangga tanpa mengganggu kas modal usaha.'}
           </p>
         </div>
 
@@ -395,7 +414,10 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
             {/* Brand Pill */}
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-extrabold tracking-widest text-white/90 uppercase font-sans">
-                CUKUPIN <span className="text-mint font-bold text-[8px] px-1 py-0.5 rounded bg-white/10 ml-0.5">DEBIT</span>
+                CUKUPIN{' '}
+                <span className="text-mint font-bold text-[8px] px-1 py-0.5 rounded bg-white/10 ml-0.5">
+                  {activeScope === 'business' ? 'UMKM' : 'PRIBADI'}
+                </span>
               </span>
             </div>
           </div>
@@ -404,7 +426,7 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
           <div className="relative z-10 my-auto py-1">
             <div className="flex items-center justify-between">
               <span className="text-[11px] sm:text-xs font-bold tracking-wider text-white/80 uppercase">
-                Sisa Saldo
+                {activeScope === 'business' ? 'Kas Bersih Usaha' : 'Sisa Saldo Pribadi'}
               </span>
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold tracking-wide uppercase ${
                 stats.balance >= 0 
@@ -435,7 +457,7 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
             {stats.balance > 0 && (
               <div className="text-right">
                 <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[10px] font-semibold text-mint border border-white/10 font-numeric tabular-nums">
-                  Aman: {shortCurrency(safeSpend.dailyAllowance)}/hr
+                  {activeScope === 'business' ? `Plafon Harian: ${shortCurrency(safeSpend.dailyAllowance)}/hr` : `Aman: ${shortCurrency(safeSpend.dailyAllowance)}/hr`}
                 </span>
               </div>
             )}
@@ -445,13 +467,32 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3">
         <div className="col-span-2 sm:col-span-1 animate-in slide-in-from-bottom-2 duration-500 delay-50 fill-mode-both">
-          <StatCard label="Pemasukan" featured value={currency(stats.income)} tone="green" icon={ArrowDownLeft} note="Bulan ini" />
+          <StatCard
+            label={activeScope === 'business' ? 'Omzet Usaha' : 'Pemasukan'}
+            featured
+            value={currency(stats.income)}
+            tone="green"
+            icon={ArrowDownLeft}
+            note={activeScope === 'business' ? 'Penjualan & kas masuk' : 'Bulan ini'}
+          />
         </div>
         <div className="animate-in slide-in-from-bottom-2 duration-500 delay-75 fill-mode-both">
-          <StatCard label="Pengeluaran" value={currency(stats.expense)} tone="coral" icon={ArrowUpRight} note="Bulan ini" />
+          <StatCard
+            label={activeScope === 'business' ? 'HPP & Biaya Usaha' : 'Pengeluaran'}
+            value={currency(stats.expense)}
+            tone="coral"
+            icon={ArrowUpRight}
+            note={activeScope === 'business' ? `HPP ${bizMetrics.hppRatioPct}% dari omzet` : 'Bulan ini'}
+          />
         </div>
         <div className="animate-in slide-in-from-bottom-2 duration-500 delay-100 fill-mode-both">
-          <StatCard label="Sisa saldo" value={currency(stats.balance)} tone="blue" icon={Wallet} note={stats.balance >= 0 ? 'Masih aman' : 'Mulai menipis'} />
+          <StatCard
+            label={activeScope === 'business' ? 'Arus Kas Bersih' : 'Sisa saldo'}
+            value={currency(stats.balance)}
+            tone="blue"
+            icon={Wallet}
+            note={activeScope === 'business' ? `Margin ${bizMetrics.profitMarginPct}%` : (stats.balance >= 0 ? 'Masih aman' : 'Mulai menipis')}
+          />
         </div>
       </div>
 
@@ -632,6 +673,7 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
         transactions={monthTx}
         supabase={supabase || null}
         userId={user?.id}
+        activeScope={activeScope}
       />
 
       <RecentTransactions transactions={monthTx.slice(0, 5)} />
@@ -642,6 +684,7 @@ export function DashboardView({ data, user, supabase }: DashboardViewProps) {
           onClose={() => setShowWrapped(false)}
           transactions={data.transactions}
           userName={firstName}
+          activeScope={activeScope}
         />
       )}
     </>

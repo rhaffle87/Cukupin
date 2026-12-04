@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import type { SavingGoal, Transaction, WishlistItem } from '@/lib/database.types'
+import type { LedgerScope, SavingGoal, Transaction, WishlistItem } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
   AlertCircle,
@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useFinanceData } from '@/hooks/useFinanceData'
 import { currency, isoDate, totals } from '@/lib/finance'
 import { formatRupiahInput, sanitizeNumericInput, wishlistSchema } from '@/lib/validations/finance'
@@ -28,14 +29,17 @@ interface WishlistViewProps {
   supabase: SupabaseClient | null
   data: ReturnType<typeof useFinanceData>
   userId?: string
+  activeScope?: LedgerScope
 }
 
-export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
+export function WishlistView({ supabase, data, userId, activeScope = 'business' }: WishlistViewProps) {
   const [showAddModal, setShowAddModal] = useState(false)
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [priority, setPriority] = useState<'Low' | 'Medium' | 'High'>('Medium')
   const [filterTab, setFilterTab] = useState<'all' | 'affordable' | 'High' | 'Medium' | 'Low'>('all')
+  const [pendingAction, setPendingAction] = useState<{ type: 'checkout' | 'remove' | 'convert'; item: WishlistItem } | null>(null)
+  const [isActionBusy, setIsActionBusy] = useState(false)
 
   // Calculate current liquid balance from transactions
   const currentBalance = useMemo(() => totals(data.transactions).balance, [data.transactions])
@@ -77,6 +81,7 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
       price: parsed.data.price,
       url: null,
       priority: parsed.data.priority,
+      scope: activeScope,
       created_at: new Date().toISOString(),
     }
 
@@ -103,6 +108,7 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
       price: parsed.data.price,
       url: null,
       priority: parsed.data.priority,
+      scope: activeScope,
     }).select().single()
 
     if (r.error) {
@@ -114,8 +120,11 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
     }
   }
 
-  async function checkout(item: WishlistItem) {
-    if (!confirm(`Catat "${item.name}" (${currency(Number(item.price))}) sebagai pengeluaran belanja dan tandai sudah terbeli?`)) return
+  function checkout(item: WishlistItem) {
+    setPendingAction({ type: 'checkout', item })
+  }
+
+  async function executeCheckout(item: WishlistItem) {
 
     // Optimistic UI update
     const previousWishlist = data.wishlist
@@ -131,6 +140,7 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
       transaction_date: isoDate(new Date()),
       note: 'Dibeli dari Wishlist',
       payment_method: 'Transfer Bank',
+      scope: activeScope,
       created_at: new Date().toISOString(),
     }
 
@@ -161,10 +171,11 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
           type: 'expense',
           description: item.name,
           amount: Number(item.price),
-          category: 'Shopping',
+          category: activeScope === 'business' ? 'Operasional' : 'Shopping',
           transaction_date: isoDate(new Date()),
           note: 'Dibeli dari Wishlist',
           payment_method: 'Transfer Bank',
+          scope: activeScope,
         },
       })
       enqueueOfflineAction({
@@ -194,10 +205,11 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
       type: 'expense',
       description: item.name,
       amount: Number(item.price),
-      category: 'Shopping',
+      category: activeScope === 'business' ? 'Operasional' : 'Shopping',
       transaction_date: isoDate(new Date()),
       note: 'Dibeli dari Wishlist',
       payment_method: 'Transfer Bank',
+      scope: activeScope,
     }).select().single()
 
     if (txRes.error && (txRes.error.message?.includes('payment_method') || txRes.error.code === 'PGRST204')) {
@@ -206,9 +218,10 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
         type: 'expense',
         description: item.name,
         amount: Number(item.price),
-        category: 'Shopping',
+        category: activeScope === 'business' ? 'Operasional' : 'Shopping',
         transaction_date: isoDate(new Date()),
         note: 'Dibeli dari Wishlist [Metode: Transfer Bank]',
+        scope: activeScope,
       }).select().single()
     }
 
@@ -236,8 +249,11 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
     data.refresh()
   }
 
-  async function remove(item: WishlistItem) {
-    if (!confirm('Hapus barang ini dari wishlist?')) return
+  function remove(item: WishlistItem) {
+    setPendingAction({ type: 'remove', item })
+  }
+
+  async function executeRemove(item: WishlistItem) {
     const previous = data.wishlist
     data.setWishlist(prev => prev.filter(w => w.id !== item.id))
 
@@ -270,8 +286,11 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
     }
   }
 
-  async function convertToGoal(item: WishlistItem) {
-    if (!confirm(`Buat target tabungan untuk "${item.name}" sebesar ${currency(Number(item.price))}?`)) return
+  function convertToGoal(item: WishlistItem) {
+    setPendingAction({ type: 'convert', item })
+  }
+
+  async function executeConvertToGoal(item: WishlistItem) {
 
     const newGoal: SavingGoal = {
       id: 'goal-' + Date.now(),
@@ -280,6 +299,7 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
       target_amount: Number(item.price),
       current_amount: 0,
       deadline: null,
+      scope: activeScope,
       created_at: new Date().toISOString(),
     }
 
@@ -301,6 +321,7 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
       name: `Beli ${item.name}`,
       target_amount: Number(item.price),
       current_amount: 0,
+      scope: activeScope,
     }).select().single()
 
     if (res.error) {
@@ -615,6 +636,54 @@ export function WishlistView({ supabase, data, userId }: WishlistViewProps) {
             </div>
           </form>
         </Modal>
+      )}
+
+      {pendingAction && (
+        <ConfirmModal
+          title={
+            pendingAction.type === 'checkout'
+              ? 'Catat Pembelian Wishlist'
+              : pendingAction.type === 'convert'
+                ? 'Jadikan Target Tabungan'
+                : 'Hapus Item Wishlist'
+          }
+          tone={pendingAction.type === 'remove' ? 'danger' : 'primary'}
+          confirmLabel={
+            pendingAction.type === 'checkout'
+              ? 'Ya, Catat & Tandai Terbeli'
+              : pendingAction.type === 'convert'
+                ? 'Ya, Buat Target'
+                : 'Ya, Hapus'
+          }
+          busy={isActionBusy}
+          message={
+            pendingAction.type === 'checkout' ? (
+              <>
+                Catat <strong className="text-ink">&ldquo;{pendingAction.item.name}&rdquo;</strong> ({currency(Number(pendingAction.item.price))}) sebagai pengeluaran dan tandai sudah terbeli?
+              </>
+            ) : pendingAction.type === 'convert' ? (
+              <>
+                Buat target tabungan untuk <strong className="text-ink">&ldquo;{pendingAction.item.name}&rdquo;</strong> sebesar {currency(Number(pendingAction.item.price))}?
+              </>
+            ) : (
+              <>
+                Hapus <strong className="text-ink">&ldquo;{pendingAction.item.name}&rdquo;</strong> dari daftar wishlist?
+              </>
+            )
+          }
+          onConfirm={async () => {
+            setIsActionBusy(true)
+            try {
+              if (pendingAction.type === 'checkout') await executeCheckout(pendingAction.item)
+              else if (pendingAction.type === 'remove') await executeRemove(pendingAction.item)
+              else await executeConvertToGoal(pendingAction.item)
+            } finally {
+              setIsActionBusy(false)
+              setPendingAction(null)
+            }
+          }}
+          onCancel={() => setPendingAction(null)}
+        />
       )}
     </>
   )

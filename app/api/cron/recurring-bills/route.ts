@@ -75,10 +75,12 @@ async function handleRecurringCron(req: NextRequest) {
 
   const supabase = createClient(supabaseUrl, supabaseKey)
 
-  const now = new Date()
-  const currentDay = now.getDate()
-  const currentMonth = now.toISOString().slice(0, 7) // 'YYYY-MM'
-  const todayStr = now.toISOString().slice(0, 10) // 'YYYY-MM-DD'
+  // Use Asia/Jakarta (WIB / UTC+7) for Indonesian daily billing cutoff
+  const wibNow = new Date(Date.now() + 7 * 60 * 60 * 1000)
+  const currentDay = wibNow.getUTCDate()
+  const currentMonth = wibNow.toISOString().slice(0, 7) // 'YYYY-MM'
+  const todayStr = wibNow.toISOString().slice(0, 10) // 'YYYY-MM-DD'
+  const now = wibNow
 
   try {
     // 3. Fetch all active recurring bills
@@ -131,6 +133,7 @@ async function handleRecurringCron(req: NextRequest) {
         transaction_date: todayStr,
         note: `Pembayaran tagihan rutin bulanan (Otomatis: ${bill.name})`,
         payment_method: bill.payment_method || 'Transfer Bank',
+        scope: bill.scope || 'business',
       })
 
       if (txError) {

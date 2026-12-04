@@ -13,7 +13,9 @@ import {
   budgetRule503020,
   paymentMethodBreakdown,
   escapeCsvField,
+  businessProfitMetrics,
 } from '@/lib/finance'
+import { predictCategoryByScope } from '@/lib/constants/ledger'
 import type { Transaction } from '@/lib/database.types'
 
 describe('Finance Library Utility Functions', () => {
@@ -364,6 +366,32 @@ describe('Finance Library Utility Functions', () => {
       // Simulated auto-increment
       const newAmount = Number(matchingGoal?.current_amount || 0) + bill.amount
       expect(newAmount).toBe(3000000)
+    })
+  })
+
+  describe('Dual-Ledger UMKM Business Metrics & Scope Prediction', () => {
+    it('computes omzet, HPP, operational expenses, prive, and profit margin', () => {
+      const txs: Transaction[] = [
+        { id: '1', user_id: 'u1', type: 'income', category: 'Omzet Kasir', amount: 10000000, transaction_date: '2026-12-01', description: 'Penjualan Kedai', note: null, scope: 'business', created_at: '' },
+        { id: '2', user_id: 'u1', type: 'expense', category: 'Bahan Baku (HPP)', amount: 4000000, transaction_date: '2026-12-01', description: 'Biji Kopi & Susu', note: null, scope: 'business', created_at: '' },
+        { id: '3', user_id: 'u1', type: 'expense', category: 'Sewa & Utilitas', amount: 2500000, transaction_date: '2026-12-01', description: 'Sewa Kios', note: null, scope: 'business', created_at: '' },
+        { id: '4', user_id: 'u1', type: 'expense', category: 'Prive Pemilik', amount: 1500000, transaction_date: '2026-12-02', description: 'Tarik Prive', note: '#prive', scope: 'business', created_at: '' },
+      ]
+      const m = businessProfitMetrics(txs)
+      expect(m.omzet).toBe(10000000)
+      expect(m.hpp).toBe(4000000)
+      expect(m.operasional).toBe(2500000)
+      expect(m.prive).toBe(1500000)
+      expect(m.netProfit).toBe(3500000)
+      expect(m.hppRatioPct).toBe(40)
+      expect(m.profitMarginPct).toBe(35)
+    })
+
+    it('predicts categories separately for business and personal scopes', () => {
+      expect(predictCategoryByScope('Beli Biji Kopi & Fresh Milk', 'business')).toBe('Bahan Baku (HPP)')
+      expect(predictCategoryByScope('Bayar Gaji Barista', 'business')).toBe('Gaji Kru')
+      expect(predictCategoryByScope('Makan siang bakso', 'personal')).toBe('Food')
+      expect(predictCategoryByScope('Bensin motor', 'personal')).toBe('Transport')
     })
   })
 })

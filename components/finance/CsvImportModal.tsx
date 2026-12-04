@@ -7,13 +7,15 @@ import { toast } from 'sonner'
 import { Modal } from '@/components/ui/Modal'
 import { currency, isoDate } from '@/lib/finance'
 import { sanitizeNumericInput } from '@/lib/validations/finance'
-import type { Transaction } from '@/lib/database.types'
+import type { LedgerScope, Transaction } from '@/lib/database.types'
 
 import { enqueueOfflineAction } from '@/lib/offlineQueue'
+import { BUSINESS_CATEGORIES, PERSONAL_CATEGORIES } from '@/lib/constants/ledger'
 
 interface CsvImportModalProps {
   supabase: SupabaseClient | null
   userId?: string
+  activeScope?: LedgerScope
   onClose: () => void
   onSuccess: () => void
 }
@@ -28,9 +30,9 @@ interface ParsedRow {
   payment_method?: string
 }
 
-const defaultCategories = ['Food', 'Transport', 'Bills', 'Shopping', 'Health', 'Salary', 'Freelance', 'Other']
+const defaultCategories: string[] = [...BUSINESS_CATEGORIES, ...PERSONAL_CATEGORIES]
 
-export function CsvImportModal({ supabase, userId, onClose, onSuccess }: CsvImportModalProps) {
+export function CsvImportModal({ supabase, userId, activeScope = 'business', onClose, onSuccess }: CsvImportModalProps) {
   const [rows, setRows] = useState<ParsedRow[]>([])
   const [loading, setLoading] = useState(false)
   const [fileName, setFileName] = useState('')
@@ -142,6 +144,7 @@ export function CsvImportModal({ supabase, userId, onClose, onSuccess }: CsvImpo
           transaction_date: r.transaction_date,
           note: r.note || null,
           payment_method: r.payment_method || 'Other',
+          scope: activeScope,
           created_at: new Date().toISOString(),
         }))
         const updated = [...newLocalTx, ...current]
@@ -171,6 +174,7 @@ export function CsvImportModal({ supabase, userId, onClose, onSuccess }: CsvImpo
       transaction_date: r.transaction_date,
       note: r.note || null,
       payment_method: r.payment_method || null,
+      scope: activeScope,
     }))
 
     // Offline queue fallback for authenticated cloud user

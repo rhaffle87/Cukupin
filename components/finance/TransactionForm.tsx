@@ -1,20 +1,20 @@
 import React, { useState } from 'react'
-import type { Transaction } from '@/lib/database.types'
+import type { LedgerScope, Transaction } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { isoDate } from '@/lib/finance'
 import { toast } from 'sonner'
 import { formatRupiahInput, sanitizeNumericInput, transactionSchema } from '@/lib/validations/finance'
 import { enqueueOfflineAction } from '@/lib/offlineQueue'
+import { getCategoriesForScope, predictCategoryByScope } from '@/lib/constants/ledger'
 
 interface TransactionFormProps {
   supabase: SupabaseClient | null
   userId?: string
   initial?: Transaction
+  activeScope?: LedgerScope
   onDone: (saved?: Transaction) => void
 }
-
-const categories = ['Food', 'Transport', 'Bills', 'Shopping', 'Health', 'Salary', 'Freelance', 'Other']
 const quickAmounts = [
   { label: '+10rb', value: 10000 },
   { label: '+25rb', value: 25000 },
@@ -23,32 +23,6 @@ const quickAmounts = [
   { label: '+250rb', value: 250000 },
   { label: '+500rb', value: 500000 },
 ]
-
-function predictCategory(text: string): string | null {
-  const lower = text.toLowerCase()
-  if (/kopi|makan|lunch|dinner|sarapan|snack|resto|cafe|food|mie|nasi|ayam|bakso|burger|roti|gofood|grabfood/i.test(lower)) {
-    return 'Food'
-  }
-  if (/bensin|pertamax|pertalite|gojek|grab|maxim|parkir|tol|kereta|krl|mrt|busway|ojek|taxi|transport/i.test(lower)) {
-    return 'Transport'
-  }
-  if (/listrik|pln|wifi|indihome|biznet|pulsa|kuota|air|pdam|tagihan|bpjs|iuran|sewa|kos|kontrakan/i.test(lower)) {
-    return 'Bills'
-  }
-  if (/baju|sepatu|tokopedia|shopee|lazada|tiktok|belanja|mall|skincare|tas|celana/i.test(lower)) {
-    return 'Shopping'
-  }
-  if (/obat|apotek|dokter|klinik|rumah sakit|vitamin|paracetamol/i.test(lower)) {
-    return 'Health'
-  }
-  if (/gaji|salary|payroll|upah|bonus|thr/i.test(lower)) {
-    return 'Salary'
-  }
-  if (/proyek|freelance|klien|side job|fee|desain|coding/i.test(lower)) {
-    return 'Freelance'
-  }
-  return null
-}
 
 const paymentMethods = [
   { label: 'Pilih metode (opsional)', value: '' },
@@ -59,10 +33,17 @@ const paymentMethods = [
   { label: 'E-Wallet', value: 'E-Wallet' },
 ]
 
-export function TransactionForm({ supabase, userId, initial, onDone }: TransactionFormProps) {
+export function TransactionForm({ supabase, userId, initial, activeScope = 'business', onDone }: TransactionFormProps) {
+  const effectiveScope: LedgerScope = initial?.scope || activeScope
+  const scopeCategories = getCategoriesForScope(effectiveScope)
+  const categories =
+    initial?.category && !scopeCategories.includes(initial.category)
+      ? [initial.category, ...scopeCategories]
+      : scopeCategories
+
   const [type, setType] = useState<'income' | 'expense'>(initial?.type || 'expense')
   const [amount, setAmount] = useState(initial ? formatRupiahInput(initial.amount) : '')
-  const [category, setCategory] = useState(initial?.category || categories[0])
+  const [category, setCategory] = useState(initial?.category || (effectiveScope === 'business' ? 'Bahan Baku (HPP)' : categories[0]))
   const [date, setDate] = useState(initial?.transaction_date || isoDate(new Date()))
   const [desc, setDesc] = useState(initial?.description || '')
   const [note, setNote] = useState(initial?.note || '')
@@ -79,12 +60,12 @@ export function TransactionForm({ supabase, userId, initial, onDone }: Transacti
   function handleDescChange(val: string) {
     setDesc(val)
     setFormError(null)
-    const predicted = predictCategory(val)
+    const predicted = predictCategoryByScope(val, effectiveScope)
     if (predicted) {
       setCategory(predicted)
-      if (predicted === 'Salary' || predicted === 'Freelance') {
+      if (['Salary', 'Freelance', 'Omzet Kasir', 'Penjualan Online'].includes(predicted)) {
         setType('income')
-      } else if (type === 'income' && ['Food', 'Transport', 'Bills', 'Shopping', 'Health'].includes(predicted)) {
+      } else if (type === 'income') {
         setType('expense')
       }
     }
@@ -131,6 +112,7 @@ export function TransactionForm({ supabase, userId, initial, onDone }: Transacti
     setBusy(true)
     const payload = {
       user_id: userId,
+      scope: effectiveScope,
       ...parsed.data,
     }
 
@@ -141,6 +123,7 @@ export function TransactionForm({ supabase, userId, initial, onDone }: Transacti
         id: initial?.id || 'tx-' + Date.now(),
         created_at: initial?.created_at || new Date().toISOString(),
         user_id: userId || 'local-dev-user',
+        scope: effectiveScope,
         ...parsed.data,
       } as Transaction
 
@@ -351,7 +334,10 @@ export function TransactionForm({ supabase, userId, initial, onDone }: Transacti
       {/* Quick Tag Suggestion Chips */}
       <div className="flex flex-wrap items-center gap-1.5 -mt-1 mb-2">
         <span className="text-[10px] font-bold text-muted uppercase">Tag:</span>
-        {['#rutin', '#jajan', '#liburan', '#keluarga', '#kantor', '#urgent'].map(t => (
+        {(effectiveScope === 'business'
+          ? ['#omzet-offline', '#omzet-online', '#hpp-bahan', '#hpp-stok', '#operasional', '#prive']
+          : ['#rutin', '#jajan', '#liburan', '#keluarga', '#kantor', '#urgent']
+        ).map(t => (
           <button
             key={t}
             type="button"

@@ -5,9 +5,9 @@
 
 export const SITE_CONFIG = {
 	name: 'Cukupin™',
-	tagline: 'Catat santai, tahu arah uangmu.',
-	description: 'Aplikasi pencatatan keuangan pribadi dengan pendekatan Quiet Ledger — ramah privasi, offline-ready (PWA), dan tanpa biaya langganan.',
-	url: 'https://cukupin.app',
+	tagline: 'Buku kas digital tenang untuk UMKM & pribadi.',
+	description: 'Aplikasi pencatatan keuangan UMKM (80%) dan kas pribadi (20%) dengan pendekatan Quiet Ledger — pisah modal usaha & prive, offline-ready (PWA), dan tanpa iklan.',
+	url: 'https://cukupin-five.vercel.app',
 	locale: 'id_ID',
 	author: 'Cukupin™ Team',
 	twitterHandle: '@cukupin',
@@ -26,6 +26,7 @@ export const SITE_CONFIG = {
 export const STORAGE_KEYS = {
 	COOKIE_CONSENT: 'cukupin-cookie-consent',
 	OFFLINE_QUEUE: 'cukupin_offline_queue',
+	ACTIVE_SCOPE: 'cukupin_active_scope',
 	LOCAL_TRANSACTIONS: 'cukupin_local_transactions',
 	LOCAL_GOALS: 'cukupin_local_goals',
 	LOCAL_WISHLIST: 'cukupin_local_wishlist',

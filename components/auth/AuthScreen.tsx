@@ -10,11 +10,12 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ supabase }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [isLocalhost, setIsLocalhost] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
   const router = useRouter()
 
   React.useEffect(() => {
@@ -24,6 +25,14 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
         window.location.hostname === '127.0.0.1' ||
         window.location.hostname.endsWith('.local')
       )
+      const params = new URLSearchParams(window.location.search)
+      const plan = params.get('plan')
+      if (plan) {
+        setSelectedPlan(plan)
+        if (plan === 'pro-annual' || plan === 'pro-monthly') {
+          setMode('register')
+        }
+      }
     }
   }, [])
 
@@ -35,12 +44,32 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
     }
     setBusy(true)
 
+    if (mode === 'forgot') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/login`,
+      })
+      setBusy(false)
+      if (error) {
+        toast.error(error.message)
+      } else {
+        toast.success('Tautan atur ulang password telah dikirim ke email kamu.')
+        setMode('login')
+      }
+      return
+    }
+
     const result = mode === 'login'
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password })
-      
+      : await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: selectedPlan ? { requested_plan: selectedPlan } : undefined,
+          },
+        })
+
     setBusy(false)
-    
+
     if (result.error) {
       toast.error(result.error.message)
     } else {
@@ -102,43 +131,79 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
           </div>
           
           <p className="mb-2 text-[10px] font-bold tracking-widest text-muted uppercase">
-            {mode === 'login' ? 'HALO LAGI' : 'BUAT AKUN'}
+            {mode === 'login' ? 'HALO LAGI' : mode === 'register' ? 'BUAT AKUN' : 'PULIHKAN AKSES'}
           </p>
           <h2 className="mb-3 font-display text-3xl font-bold tracking-tight">
-            {mode === 'login' ? 'Masuk ke akunmu.' : 'Mulai catat keuanganmu.'}
+            {mode === 'login'
+              ? 'Masuk ke akunmu.'
+              : mode === 'register'
+                ? 'Mulai buku kas UMKM & pribadimu.'
+                : 'Reset password akun.'}
           </h2>
-          <p className="mb-8 text-sm leading-relaxed text-muted">
-            {mode === 'login' ? 'Yuk lanjut cek dan catat pengeluaranmu.' : 'Simpel, gratis, dan nggak ribet.'}
+          <p className="mb-6 text-sm leading-relaxed text-muted">
+            {mode === 'login'
+              ? 'Yuk lanjut pantau arus kas usaha & pribadimu.'
+              : mode === 'register'
+                ? 'Simpel, siap offline, dan pisahkan kas usaha (80%) serta pribadi (20%).'
+                : 'Masukkan email terdaftar untuk menerima tautan reset password.'}
           </p>
-          
+
+          {selectedPlan && mode !== 'forgot' && (
+            <div className="mb-5 rounded-xl border border-green/30 bg-green-soft/40 px-3.5 py-2.5 text-xs text-ink">
+              Paket dipilih:{' '}
+              <strong className="text-green">
+                {selectedPlan === 'pro-annual'
+                  ? 'Cukupin™ Pro Tahunan (Rp 89.000/thn)'
+                  : selectedPlan === 'pro-monthly'
+                    ? 'Cukupin™ Pro Bulanan (Rp 12.000/bln)'
+                    : selectedPlan === 'pay-per-export'
+                      ? 'Pay-per-Export (Rp 5.000/unduh)'
+                      : 'Paket Free (Rp 0 Selamanya)'}
+              </strong>
+            </div>
+          )}
+
           <form onSubmit={submit} className="flex flex-col gap-5">
             <label className="flex flex-col gap-2 text-xs font-bold text-ink">
               Email
-              <input 
-                type="email" 
-                required 
-                value={email} 
-                onChange={e => setEmail(e.target.value)} 
-                placeholder="kamu@email.com" 
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="kamu@email.com"
                 className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
               />
             </label>
-            
-            <label className="flex flex-col gap-2 text-xs font-bold text-ink">
-              Password
-              <input 
-                type="password" 
-                minLength={6} 
-                required 
-                value={password} 
-                onChange={e => setPassword(e.target.value)} 
-                placeholder="Min. 6 karakter" 
-                className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
-              />
-            </label>
-            
-            <button 
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink p-3.5 text-sm font-bold text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0" 
+
+            {mode !== 'forgot' && (
+              <label className="flex flex-col gap-2 text-xs font-bold text-ink">
+                <span className="flex items-center justify-between">
+                  <span>Password</span>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => setMode('forgot')}
+                      className="text-[11px] font-semibold text-blue hover:underline cursor-pointer"
+                    >
+                      Lupa password?
+                    </button>
+                  )}
+                </span>
+                <input
+                  type="password"
+                  minLength={6}
+                  required
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Min. 6 karakter"
+                  className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
+                />
+              </label>
+            )}
+
+            <button
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink p-3.5 text-sm font-bold text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer"
               disabled={busy}
             >
               {busy ? (
@@ -150,19 +215,28 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
                 <>
                   Masuk <ArrowRight size={16} />
                 </>
-              ) : (
+              ) : mode === 'register' ? (
                 <>
                   Daftar <ArrowRight size={16} />
+                </>
+              ) : (
+                <>
+                  Kirim Tautan Reset <ArrowRight size={16} />
                 </>
               )}
             </button>
           </form>
-          
-          <button 
-            className="mt-8 text-xs font-bold text-blue hover:underline" 
+
+          <button
+            type="button"
+            className="mt-8 text-xs font-bold text-blue hover:underline cursor-pointer"
             onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
           >
-            {mode === 'login' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
+            {mode === 'login'
+              ? 'Belum punya akun? Daftar'
+              : mode === 'register'
+                ? 'Sudah punya akun? Masuk'
+                : 'Kembali ke halaman Masuk'}
           </button>
 
           {isLocalhost && (

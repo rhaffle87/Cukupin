@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Brand } from '@/components/ui/Brand'
-import { Bell, FileText, Home as HomeIcon, Lock, LogOut, Menu, Plus, Receipt, ShieldCheck, ShoppingBag, Sparkles, Target, WifiOff, X } from 'lucide-react'
+import { Bell, FileText, Home as HomeIcon, Lock, LogOut, Menu, Plus, Receipt, ShieldCheck, ShoppingBag, Sparkles, Store, Target, User, WifiOff, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { DailyReminderModal } from '@/components/finance/DailyReminderModal'
@@ -19,14 +19,6 @@ interface AppShellProps {
   onSignOut: () => void
 }
 
-const navItems = [
-  { href: '/dashboard', label: 'Ringkasan', icon: HomeIcon },
-  { href: '/transactions', label: 'Transaksi', icon: Receipt },
-  { href: '/reports', label: 'Laporan', icon: FileText },
-  { href: '/goals', label: 'Target tabungan', icon: Target },
-  { href: '/wishlist', label: 'Keinginan', icon: ShoppingBag },
-]
-
 export function AppShell({ children, user, onSignOut }: AppShellProps) {
   const [open, setOpen] = useState(false)
   const [showReminderModal, setShowReminderModal] = useState(false)
@@ -34,8 +26,16 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
   const [isOffline, setIsOffline] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
-  const { supabase, refresh, bills, logRecurringBillAsTransaction, loading } = useFinance()
+  const { supabase, refresh, bills, logRecurringBillAsTransaction, loading, activeScope, setActiveScope } = useFinance()
   const { isConfigured, lockScreen } = useScreenLock()
+
+  const navItems = [
+    { href: '/dashboard', label: 'Ringkasan', icon: HomeIcon },
+    { href: '/transactions', label: 'Transaksi', icon: Receipt },
+    { href: '/reports', label: 'Laporan', icon: FileText },
+    { href: '/goals', label: activeScope === 'business' ? 'Target modal' : 'Target tabungan', icon: Target },
+    { href: '/wishlist', label: activeScope === 'business' ? 'Aset Capex' : 'Keinginan', icon: ShoppingBag },
+  ]
 
   // Bootstrap automated background worker for recurring bills
   useAutoRecurringBills({
@@ -127,6 +127,51 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
             <span>Mode Offline aktif</span>
           </div>
         )}
+
+        {/* Dual-Ledger 80:20 Scope Switcher (UMKM Primary 80% / Personal 20%) */}
+        <div className="mb-4 rounded-2xl border border-sidebar-border bg-card/85 p-1.5 shadow-2xs md:hidden lg:block">
+          <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[9px] font-bold tracking-widest text-muted uppercase">
+            <span>BUKU KAS</span>
+            <span className="text-green">{activeScope === 'business' ? '80% UMKM' : '20% PRIBADI'}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1" role="group" aria-label="Pilih buku kas">
+            <button
+              type="button"
+              onClick={() => setActiveScope('business')}
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition-all cursor-pointer ${
+                activeScope === 'business'
+                  ? 'bg-ink text-white shadow-xs'
+                  : 'text-muted hover:bg-black/5 hover:text-ink'
+              }`}
+            >
+              <Store size={13} />
+              <span>Usaha</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveScope('personal')}
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition-all cursor-pointer ${
+                activeScope === 'personal'
+                  ? 'bg-blue text-white shadow-xs'
+                  : 'text-muted hover:bg-black/5 hover:text-ink'
+              }`}
+            >
+              <User size={13} />
+              <span>Pribadi</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tablet compact switcher */}
+        <button
+          type="button"
+          onClick={() => setActiveScope(activeScope === 'business' ? 'personal' : 'business')}
+          title={activeScope === 'business' ? 'Mode Usaha (UMKM) — klik untuk ganti ke Pribadi' : 'Mode Kas Pribadi — klik untuk ganti ke Usaha'}
+          className="mb-3 hidden md:flex lg:hidden flex-col items-center justify-center gap-1 rounded-xl border border-sidebar-border bg-card py-2 px-1 text-[9px] font-bold text-ink shadow-2xs cursor-pointer hover:bg-black/5"
+        >
+          {activeScope === 'business' ? <Store size={16} className="text-green" /> : <User size={16} className="text-blue" />}
+          <span>{activeScope === 'business' ? 'UMKM' : 'Pribadi'}</span>
+        </button>
         
         <div className="mb-3 px-3 text-[10px] font-bold tracking-widest text-muted/90 uppercase md:hidden lg:block">
           MENU UTAMA
@@ -228,6 +273,19 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
             )}
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveScope(activeScope === 'business' ? 'personal' : 'business')}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[10px] font-bold transition-all cursor-pointer ${
+                activeScope === 'business'
+                  ? 'border-green/30 bg-green-soft text-green'
+                  : 'border-blue/30 bg-blue-soft text-blue'
+              }`}
+              title="Ganti Buku Kas Usaha / Pribadi"
+            >
+              {activeScope === 'business' ? <Store size={12} /> : <User size={12} />}
+              <span>{activeScope === 'business' ? 'UMKM' : 'Pribadi'}</span>
+            </button>
             {isConfigured && (
               <button 
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-card text-ink shadow-2xs transition-transform active:scale-95 cursor-pointer hover:bg-black/5" 

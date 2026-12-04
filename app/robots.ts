@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { SITE_CONFIG } from '@/lib/constants/site'
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/dashboard', '/transactions', '/reports', '/goals', '/wishlist', '/auth/'],
       },
     ],
-    sitemap: 'https://cukupin.app/sitemap.xml',
+    sitemap: `${SITE_CONFIG.url}/sitemap.xml`,
   }
 }

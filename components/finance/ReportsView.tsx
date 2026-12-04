@@ -8,7 +8,8 @@ import { Eyebrow } from '@/components/ui/Eyebrow'
 import { TransactionRow } from './TransactionRow'
 import { useFinanceData } from '@/hooks/useFinanceData'
 import dynamic from 'next/dynamic'
-import { budgetRule503020, comparator, currency, isoDate, monthBounds, paymentMethodBreakdown, shortCurrency, totals } from '@/lib/finance'
+import { budgetRule503020, businessProfitMetrics, comparator, currency, isoDate, monthBounds, paymentMethodBreakdown, shortCurrency, totals } from '@/lib/finance'
+import type { LedgerScope } from '@/lib/database.types'
 
 const MonthlyExpenseTemplate = dynamic(
   () => import('./MonthlyExpenseTemplate').then(mod => mod.MonthlyExpenseTemplate),
@@ -19,13 +20,13 @@ const FinancialWrappedModal = dynamic(
   { ssr: false }
 )
 
-export function ReportsView({ data }: { data: ReturnType<typeof useFinanceData> }) {
+export function ReportsView({ data, activeScope = 'business' }: { data: ReturnType<typeof useFinanceData>; activeScope?: LedgerScope }) {
   const [showTemplate, setShowTemplate] = useState(false)
   const [showWrapped, setShowWrapped] = useState(false)
   const [from, setFrom] = useState(monthBounds().start)
   const [to, setTo] = useState(monthBounds().end)
 
-  const { filtered, stats, comp, rule503020, paymentMethods } = useMemo(() => {
+  const { filtered, stats, comp, rule503020, bizMetrics, paymentMethods } = useMemo(() => {
     const f = data.transactions.filter(t => t.transaction_date >= from && t.transaction_date <= to)
     const s = totals(f)
     const c = comparator(
@@ -33,8 +34,9 @@ export function ReportsView({ data }: { data: ReturnType<typeof useFinanceData> 
       data.transactions.filter(t => t.transaction_date >= monthBounds(-1).start && t.transaction_date <= monthBounds(-1).end)
     )
     const b50 = budgetRule503020(f)
+    const biz = businessProfitMetrics(f)
     const pm = paymentMethodBreakdown(f)
-    return { filtered: f, stats: s, comp: c, rule503020: b50, paymentMethods: pm }
+    return { filtered: f, stats: s, comp: c, rule503020: b50, bizMetrics: biz, paymentMethods: pm }
   }, [data.transactions, from, to])
 
   function stepMonth(direction: -1 | 1) {
@@ -56,9 +58,13 @@ export function ReportsView({ data }: { data: ReturnType<typeof useFinanceData> 
   return (
     <>
       <PageHeader
-        eyebrow="RINGKASAN"
+        eyebrow={activeScope === 'business' ? 'LAPORAN UMKM (80%)' : 'LAPORAN PRIBADI (20%)'}
         title="Laporan"
-        subtitle="Cek ringkasan dan perbandingan pengeluaranmu."
+        subtitle={
+          activeScope === 'business'
+            ? 'Analisis omzet, HPP bahan baku, biaya operasional, dan margin laba bersih usahamu.'
+            : 'Cek ringkasan dan perbandingan pengeluaran pribadimu.'
+        }
         action={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -153,14 +159,98 @@ export function ReportsView({ data }: { data: ReturnType<typeof useFinanceData> 
       {/* Stat Cards — Bento: hero card full-width on mobile, 3-col sm+ */}
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3">
         <div className="col-span-2 sm:col-span-1">
-          <StatCard label="Pemasukan" value={currency(stats.income)} tone="green" icon={ArrowDownLeft} note="Periode ini" featured />
+          <StatCard
+            label={activeScope === 'business' ? 'Omzet Usaha' : 'Pemasukan'}
+            value={currency(stats.income)}
+            tone="green"
+            icon={ArrowDownLeft}
+            note="Periode ini"
+            featured
+          />
         </div>
-        <StatCard label="Pengeluaran" value={currency(stats.expense)} tone="coral" icon={ArrowUpRight} note="Periode ini" />
-        <StatCard label="Saldo akhir" value={currency(stats.balance)} tone="blue" icon={Wallet} note="Sisa uang periode ini" />
+        <StatCard
+          label={activeScope === 'business' ? 'HPP & Operasional' : 'Pengeluaran'}
+          value={currency(stats.expense)}
+          tone="coral"
+          icon={ArrowUpRight}
+          note="Periode ini"
+        />
+        <StatCard
+          label={activeScope === 'business' ? 'Arus Kas Bersih' : 'Saldo akhir'}
+          value={currency(stats.balance)}
+          tone="blue"
+          icon={Wallet}
+          note={activeScope === 'business' ? `Margin ${bizMetrics.profitMarginPct}%` : 'Sisa uang periode ini'}
+        />
       </div>
 
-      {/* 50/30/20 Budget Rule Breakdown */}
-      {rule503020.totalExpense > 0 && (
+      {/* Business Profitability vs Personal 50/30/20 Breakdown */}
+      {activeScope === 'business' && (bizMetrics.omzet > 0 || bizMetrics.totalCost > 0) ? (
+        <section className="mb-4 rounded-[18px] border border-line bg-card p-5 shadow-[0_5px_20px_rgba(30,50,73,0.025)] md:p-6">
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <Eyebrow>ANALISIS PROFITABILITAS UMKM</Eyebrow>
+              <h2 className="mt-1 font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
+                HPP Bahan Baku, Operasional &amp; Prive Pemilik
+              </h2>
+            </div>
+            <span className="self-start sm:self-auto rounded-full border border-green/30 bg-green-soft/40 px-3 py-1 text-[10px] font-bold font-numeric tabular-nums text-green">
+              Laba Bersih {currency(bizMetrics.netProfit)} ({bizMetrics.profitMarginPct}%)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-line/60 bg-paper/60 p-4">
+              <div className="flex items-center justify-between mb-2">
+                <strong className="text-xs font-bold text-ink">Bahan Baku (HPP)</strong>
+                <span className="text-xs font-bold text-coral">{bizMetrics.hppRatioPct}% omzet</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+                <div className="h-full rounded-full bg-coral transition-all" style={{ width: `${Math.min(100, bizMetrics.hppRatioPct)}%` }} />
+              </div>
+              <small className="mt-2 block text-[10px] font-numeric tabular-nums text-muted">
+                {currency(bizMetrics.hpp)} · Bahan segar &amp; stok
+              </small>
+            </div>
+
+            <div className="rounded-xl border border-line/60 bg-paper/60 p-4">
+              <div className="flex items-center justify-between mb-2">
+                <strong className="text-xs font-bold text-ink">Operasional &amp; Tetap</strong>
+                <span className="text-xs font-bold text-blue">
+                  {bizMetrics.omzet > 0 ? Math.round((bizMetrics.operasional / bizMetrics.omzet) * 100) : 0}% omzet
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+                <div
+                  className="h-full rounded-full bg-blue transition-all"
+                  style={{ width: `${Math.min(100, bizMetrics.omzet > 0 ? Math.round((bizMetrics.operasional / bizMetrics.omzet) * 100) : 0)}%` }}
+                />
+              </div>
+              <small className="mt-2 block text-[10px] font-numeric tabular-nums text-muted">
+                {currency(bizMetrics.operasional)} · Gaji kru, sewa, utilitas
+              </small>
+            </div>
+
+            <div className="rounded-xl border border-line/60 bg-paper/60 p-4">
+              <div className="flex items-center justify-between mb-2">
+                <strong className="text-xs font-bold text-ink">Prive Pemilik (20%)</strong>
+                <span className="text-xs font-bold text-green">
+                  {bizMetrics.omzet > 0 ? Math.round((bizMetrics.prive / bizMetrics.omzet) * 100) : 0}% omzet
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+                <div
+                  className="h-full rounded-full bg-green transition-all"
+                  style={{ width: `${Math.min(100, bizMetrics.omzet > 0 ? Math.round((bizMetrics.prive / bizMetrics.omzet) * 100) : 0)}%` }}
+                />
+              </div>
+              <small className="mt-2 block text-[10px] font-numeric tabular-nums text-muted">
+                {currency(bizMetrics.prive)} · Terpisah ke kas pribadi
+              </small>
+            </div>
+          </div>
+        </section>
+      ) : rule503020.totalExpense > 0 && (
         <section className="mb-4 rounded-[18px] border border-line bg-card p-5 shadow-[0_5px_20px_rgba(30,50,73,0.025)] md:p-6">
           <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -188,14 +278,14 @@ export function ReportsView({ data }: { data: ReturnType<typeof useFinanceData> 
 
             <div className="rounded-xl border border-line/60 bg-paper/60 p-4">
               <div className="flex items-center justify-between mb-2">
-                <strong className="text-xs font-bold text-ink">Keinginan & Lifestyle</strong>
+                <strong className="text-xs font-bold text-ink">Keinginan &amp; Lifestyle</strong>
                 <span className="text-xs font-bold text-coral">{rule503020.wantsPct}% (ideal: 30%)</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-line">
                 <div className="h-full rounded-full bg-coral transition-all" style={{ width: `${Math.min(100, rule503020.wantsPct)}%` }} />
               </div>
               <small className="mt-2 block text-[10px] text-muted">
-                {currency(rule503020.wants)} · Belanja, Hiburan & Lainnya
+                {currency(rule503020.wants)} · Belanja, Hiburan &amp; Lainnya
               </small>
             </div>
           </div>
@@ -448,6 +538,7 @@ export function ReportsView({ data }: { data: ReturnType<typeof useFinanceData> 
           isOpen={showWrapped}
           onClose={() => setShowWrapped(false)}
           transactions={filtered}
+          activeScope={activeScope}
         />
       )}
     </>

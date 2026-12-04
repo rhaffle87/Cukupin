@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import type { CategoryBudget, Transaction } from '@/lib/database.types'
+import type { CategoryBudget, LedgerScope, Transaction } from '@/lib/database.types'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { AlertCircle, CheckCircle2, Sliders, Target, TrendingUp } from 'lucide-react'
 import { currency } from '@/lib/finance'
@@ -14,6 +14,7 @@ interface CategoryBudgetWidgetProps {
   transactions: Transaction[]
   supabase: SupabaseClient | null
   userId?: string
+  activeScope?: LedgerScope
 }
 
 export function CategoryBudgetWidget({
@@ -22,6 +23,7 @@ export function CategoryBudgetWidget({
   transactions,
   supabase,
   userId,
+  activeScope = 'business',
 }: CategoryBudgetWidgetProps) {
   const [showModal, setShowModal] = useState(false)
 
@@ -171,6 +173,7 @@ export function CategoryBudgetWidget({
           setBudgets={setBudgets}
           supabase={supabase}
           userId={userId}
+          activeScope={activeScope}
         />
       )}
     </section>

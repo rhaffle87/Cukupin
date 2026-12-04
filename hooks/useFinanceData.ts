@@ -255,7 +255,8 @@ export function useFinanceData(supabase: SupabaseClient | null, userId?: string)
           .select('*')
           .eq('user_id', userId)
           .order('transaction_date', { ascending: false })
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })
+          .limit(5000),
         supabase
           .from('saving_goals')
           .select('*')
@@ -314,6 +315,7 @@ export function useFinanceData(supabase: SupabaseClient | null, userId?: string)
         transaction_date: new Date().toISOString().slice(0, 10),
         note: `Pembayaran tagihan rutin bulanan (${bill.name})`,
         payment_method: bill.payment_method || 'Transfer Bank',
+        scope: bill.scope || 'business',
       }
 
       // Check if this recurring bill is linked to a saving goal

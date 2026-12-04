@@ -35,25 +35,24 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Cukupin™: Catat santai, tahu arah uangmu',
-  description: 'Catat pengeluaran harian, pantau uang masuk-keluar, dan atur keuangan dengan santai.',
+  title: 'Cukupin™: Buku Kas Digital UMKM & Keuangan Pribadi',
+  description: 'Catat omzet, HPP bahan baku, operasional UMKM, hingga kas pribadi (prive) dalam satu buku kas tenang, offline-ready, dan tanpa iklan.',
   applicationName: 'Cukupin™',
   authors: [{ name: 'Cukupin™' }],
   generator: 'Cukupin™',
-  metadataBase: new URL('https://cukupin.app'),
+  metadataBase: new URL('https://cukupin-five.vercel.app'),
   keywords: [
-    'aplikasi keuangan',
-    'catat pengeluaran',
-    'buku kas',
-    'budgeting',
-    'aturan 50 30 20',
-    'keuangan pribadi',
+    'aplikasi keuangan umkm',
+    'buku kas umkm',
+    'catat omzet dan hpp',
+    'pembukuan usaha mikro',
+    'pisah kas usaha dan pribadi',
     'quiet ledger',
     'cukupin',
     'pwa finance',
   ],
   alternates: {
-    canonical: 'https://cukupin.app',
+    canonical: 'https://cukupin-five.vercel.app',
   },
   robots: {
     index: true,
@@ -67,17 +66,17 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Cukupin™: Catat santai, tahu arah uangmu',
-    description: 'Catat pengeluaran harian, pantau uang masuk-keluar, dan atur keuangan dengan santai.',
-    url: 'https://cukupin.app',
+    title: 'Cukupin™: Buku Kas Digital UMKM & Keuangan Pribadi',
+    description: 'Catat omzet, HPP bahan baku, operasional UMKM, hingga kas pribadi (prive) dalam satu buku kas tenang, offline-ready, dan tanpa iklan.',
+    url: 'https://cukupin-five.vercel.app',
     siteName: 'Cukupin™',
     locale: 'id_ID',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cukupin™: Catat santai, tahu arah uangmu',
-    description: 'Catat pengeluaran harian, pantau uang masuk-keluar, dan atur keuangan dengan santai.',
+    title: 'Cukupin™: Buku Kas Digital UMKM & Keuangan Pribadi',
+    description: 'Catat omzet, HPP bahan baku, operasional UMKM, hingga kas pribadi (prive) dalam satu buku kas tenang, offline-ready, dan tanpa iklan.',
   },
   appleWebApp: {
     capable: true,
@@ -90,7 +89,7 @@ export const metadata: Metadata = {
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: [
-      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
   },
   formatDetection: {

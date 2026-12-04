@@ -138,3 +138,50 @@ export function escapeCsvField(val: string | number | null | undefined): string 
   const sanitized = dangerousChars.includes(str.charAt(0)) ? `'${str}` : str
   return `"${sanitized.replace(/"/g, '""')}"`
 }
+
+/**
+ * Business (UMKM) profitability & cost breakdown metrics.
+ */
+export function businessProfitMetrics(transactions: Transaction[]) {
+  let omzet = 0
+  let hpp = 0
+  let operasional = 0
+  let prive = 0
+
+  const hppCategories = ['Bahan Baku (HPP)', 'Food', 'Shopping']
+  const priveCategories = ['Prive Pemilik']
+
+  for (const t of transactions) {
+    const amt = Number(t.amount) || 0
+    if (t.type === 'income') {
+      omzet += amt
+      continue
+    }
+
+    const noteLower = (t.note || '').toLowerCase()
+    const descLower = (t.description || '').toLowerCase()
+    if (priveCategories.includes(t.category) || noteLower.includes('#prive') || descLower.includes('prive')) {
+      prive += amt
+    } else if (hppCategories.includes(t.category) || noteLower.includes('#hpp')) {
+      hpp += amt
+    } else {
+      operasional += amt
+    }
+  }
+
+  const totalCost = hpp + operasional
+  const netProfit = omzet - totalCost
+  const profitMarginPct = omzet > 0 ? Math.round((netProfit / omzet) * 100) : 0
+  const hppRatioPct = omzet > 0 ? Math.round((hpp / omzet) * 100) : 0
+
+  return {
+    omzet,
+    hpp,
+    operasional,
+    prive,
+    totalCost,
+    netProfit,
+    profitMarginPct,
+    hppRatioPct,
+  }
+}

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
     transaction_date DATE NOT NULL DEFAULT CURRENT_DATE,
     note TEXT,
     payment_method TEXT DEFAULT 'Transfer Bank',
+    scope TEXT NOT NULL DEFAULT 'business' CHECK (scope IN ('business', 'personal')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS public.saving_goals (
     target_amount NUMERIC(12, 2) NOT NULL CHECK (target_amount > 0),
     current_amount NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (current_amount >= 0 AND current_amount <= target_amount),
     deadline DATE,
+    scope TEXT NOT NULL DEFAULT 'business' CHECK (scope IN ('business', 'personal')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -60,6 +62,7 @@ CREATE TABLE IF NOT EXISTS public.wishlist (
     price NUMERIC(12, 2) NOT NULL CHECK (price > 0),
     url TEXT,
     priority TEXT NOT NULL DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High')),
+    scope TEXT NOT NULL DEFAULT 'business' CHECK (scope IN ('business', 'personal')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -77,6 +80,7 @@ CREATE TABLE IF NOT EXISTS public.recurring_bills (
     payment_method TEXT DEFAULT 'Transfer Bank',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     last_logged_month TEXT, -- e.g. '2026-09'
+    scope TEXT NOT NULL DEFAULT 'business' CHECK (scope IN ('business', 'personal')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -88,8 +92,9 @@ CREATE TABLE IF NOT EXISTS public.category_budgets (
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     category TEXT NOT NULL CHECK (char_length(category) BETWEEN 1 AND 40),
     monthly_limit NUMERIC(12, 2) NOT NULL CHECK (monthly_limit > 0),
+    scope TEXT NOT NULL DEFAULT 'business' CHECK (scope IN ('business', 'personal')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT unique_user_category_budget UNIQUE (user_id, category)
+    CONSTRAINT unique_user_scope_category_budget UNIQUE (user_id, scope, category)
 );
 
 -- ==============================================================================
@@ -165,6 +170,9 @@ CREATE INDEX IF NOT EXISTS transactions_user_type_date_idx
 
 CREATE INDEX IF NOT EXISTS transactions_user_payment_method_idx 
     ON public.transactions(user_id, payment_method);
+
+CREATE INDEX IF NOT EXISTS transactions_user_scope_date_idx
+    ON public.transactions(user_id, scope, transaction_date DESC);
 
 -- saving_goals indexes
 CREATE INDEX IF NOT EXISTS goals_user_idx 
