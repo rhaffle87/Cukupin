@@ -64,12 +64,14 @@ export function CategoryBudgetWidget({
             Belum Ada Batas Budget Kategori
           </h4>
           <p className="mx-auto mt-1 max-w-sm text-xs text-muted">
-            Pasang target batas pengeluaran untuk Makanan, Transportasi, atau Belanja agar pengeluaranmu tidak kebablasan.
+            {activeScope === 'business'
+              ? 'Pasang batas anggaran bulanan untuk Bahan Baku (HPP), Gaji Kru, atau Sewa & Utilitas agar margin usahamu tetap aman.'
+              : 'Pasang target batas pengeluaran untuk Makanan, Transportasi, atau Belanja agar pengeluaranmu tidak kebablasan.'}
           </p>
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-ink px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-ink/90 transition-transform active:scale-95 cursor-pointer"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-ink px-3.5 py-1.5 text-xs font-bold !text-white shadow-xs hover:bg-ink/90 transition-transform active:scale-95 cursor-pointer"
           >
             <Sliders size={13} /> Atur Budget Sekarang
           </button>

@@ -177,10 +177,35 @@ const DEFAULT_LOCAL_BILLS: RecurringBill[] = [
 
 const DEFAULT_LOCAL_BUDGETS: CategoryBudget[] = [
   {
+    id: 'bud-biz-1',
+    user_id: 'local-dev-user',
+    category: 'Bahan Baku (HPP)',
+    monthly_limit: 5000000,
+    scope: 'business',
+    created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
+  },
+  {
+    id: 'bud-biz-2',
+    user_id: 'local-dev-user',
+    category: 'Sewa & Utilitas',
+    monthly_limit: 2500000,
+    scope: 'business',
+    created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
+  },
+  {
+    id: 'bud-biz-3',
+    user_id: 'local-dev-user',
+    category: 'Operasional',
+    monthly_limit: 1500000,
+    scope: 'business',
+    created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
+  },
+  {
     id: 'bud-1',
     user_id: 'local-dev-user',
     category: 'Food',
     monthly_limit: 1500000,
+    scope: 'personal',
     created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
   },
   {
@@ -188,6 +213,7 @@ const DEFAULT_LOCAL_BUDGETS: CategoryBudget[] = [
     user_id: 'local-dev-user',
     category: 'Bills',
     monthly_limit: 1000000,
+    scope: 'personal',
     created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
   },
   {
@@ -195,6 +221,7 @@ const DEFAULT_LOCAL_BUDGETS: CategoryBudget[] = [
     user_id: 'local-dev-user',
     category: 'Shopping',
     monthly_limit: 800000,
+    scope: 'personal',
     created_at: new Date(Date.now() - 86400000 * 30).toISOString(),
   },
 ]
@@ -321,8 +348,10 @@ export function useFinanceData(supabase: SupabaseClient | null, userId?: string)
       // Check if this recurring bill is linked to a saving goal
       const isSavingsBill = bill.category === 'Tabungan' || bill.category === 'Investasi'
       const cleanBillName = bill.name.toLowerCase().replace('tabungan:', '').replace('alokasi:', '').trim()
+      const billScope = bill.scope || 'business'
       const matchingGoal = isSavingsBill
         ? goals.find((g) => {
+            if ((g.scope || 'business') !== billScope) return false
             const gName = g.name.toLowerCase().trim()
             return cleanBillName.includes(gName) || gName.includes(cleanBillName)
           })

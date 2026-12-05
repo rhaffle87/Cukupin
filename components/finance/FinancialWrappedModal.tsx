@@ -59,9 +59,15 @@ export function FinancialWrappedModal({
 
   // 4. Ratio Balance Score (0 - 20 pts)
   let ratioScore = 0
-  if (rule.needsPct <= 60 && rule.wantsPct <= 35) ratioScore = 20
-  else if (rule.needsPct <= 75) ratioScore = 14
-  else ratioScore = 8
+  if (activeScope === 'business') {
+    if (biz.hppRatioPct <= 50 && biz.profitMarginPct >= 20) ratioScore = 20
+    else if (biz.hppRatioPct <= 65 && biz.profitMarginPct > 0) ratioScore = 14
+    else ratioScore = 8
+  } else {
+    if (rule.needsPct <= 60 && rule.wantsPct <= 35) ratioScore = 20
+    else if (rule.needsPct <= 75) ratioScore = 14
+    else ratioScore = 8
+  }
 
   // Overall 100-Point Financial Health Score
   const totalScore = Math.min(100, Math.max(10, Math.round(savingsScore + budgetScore + loggingScore + ratioScore)))

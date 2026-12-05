@@ -6,12 +6,12 @@
 export const SITE_CONFIG = {
 	name: 'Cukupin™',
 	tagline: 'Buku kas digital tenang untuk UMKM & pribadi.',
-	description: 'Aplikasi pencatatan keuangan UMKM (80%) dan kas pribadi (20%) dengan pendekatan Quiet Ledger — pisah modal usaha & prive, offline-ready (PWA), dan tanpa iklan.',
+	description: 'Aplikasi pencatatan keuangan UMKM dan kas pribadi dengan pendekatan Quiet Ledger — pisah modal usaha & prive, offline-ready (PWA), dan tanpa iklan.',
 	url: 'https://cukupin-five.vercel.app',
 	locale: 'id_ID',
 	author: 'Cukupin™ Team',
 	twitterHandle: '@cukupin',
-	themeColor: '#F7F6F0',
+	themeColor: '#FAF9F5',
 	links: {
 		dashboard: '/dashboard',
 		transactions: '/transactions',

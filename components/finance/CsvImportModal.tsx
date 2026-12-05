@@ -81,9 +81,10 @@ export function CsvImportModal({ supabase, userId, activeScope = 'business', onC
       const type: 'income' | 'expense' = rawType.includes('in') || rawType.includes('masuk') ? 'income' : 'expense'
 
       let desc = descIdx !== -1 ? parts[descIdx] : parts[1] || 'Transaksi'
-      let cat = catIdx !== -1 ? parts[catIdx] : 'Other'
+      const fallbackCat = activeScope === 'business' ? 'Lainnya' : 'Other'
+      let cat = catIdx !== -1 ? parts[catIdx] : fallbackCat
       if (!defaultCategories.includes(cat)) {
-        cat = 'Other'
+        cat = fallbackCat
       }
 
       const note = noteIdx !== -1 ? parts[noteIdx] : undefined

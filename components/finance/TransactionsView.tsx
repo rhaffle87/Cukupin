@@ -187,7 +187,10 @@ export function TransactionsView({
       list.push({
         badge: '01 · MULAI DARI SINI',
         title: 'Catat santai aja.',
-        body: 'Nggak perlu pusing atau merasa bersalah. Catat apa adanya biar kamu tahu uangmu kepakai buat apa aja.',
+        body:
+          activeScope === 'business'
+            ? 'Mulai catat omzet kasir dan belanja bahan harian tanpa ribet agar arus kas usaha terpantau.'
+            : 'Nggak perlu pusing atau merasa bersalah. Catat apa adanya biar kamu tahu uangmu kepakai buat apa aja.',
       })
       return list
     }
@@ -195,17 +198,20 @@ export function TransactionsView({
     // 1. Deficit or surplus
     if (filteredStats.balance < 0) {
       list.push({
-        badge: '01 · ARUS KAS BULANAN',
+        badge: '01 · ARUS KAS PERIODE INI',
         title: 'Pengeluaran melebihi pemasukan.',
-        body: `Arus kas periode ini selisih ${currency(Math.abs(filteredStats.balance))}. Coba evaluasi pos belanja terbesar untuk menjaga saldo aman.`,
+        body: `Arus kas periode ini selisih ${currency(Math.abs(filteredStats.balance))}. Coba evaluasi pos biaya terbesar untuk menjaga saldo aman.`,
         tone: 'coral',
       })
     } else if (filteredStats.income > 0 && filteredStats.balance > 0) {
       const rate = Math.round((filteredStats.balance / filteredStats.income) * 100)
       list.push({
-        badge: '01 · KEUANGAN SEHAT',
-        title: `Tabungan aman ${rate}%.`,
-        body: `Kamu berhasil mengamankan ${currency(filteredStats.balance)} dari total pemasukan. Pertahankan ritme ini sampai akhir bulan!`,
+        badge: activeScope === 'business' ? '01 · KESEHATAN USAHA' : '01 · KEUANGAN SEHAT',
+        title: activeScope === 'business' ? `Margin kas ${rate}%.` : `Tabungan aman ${rate}%.`,
+        body:
+          activeScope === 'business'
+            ? `Buku kas usaha mencatat surplus ${currency(filteredStats.balance)} pada periode ini. Pastikan HPP dan prive tetap terukur.`
+            : `Kamu berhasil mengamankan ${currency(filteredStats.balance)} dari total pemasukan. Pertahankan ritme ini sampai akhir bulan!`,
         tone: 'green',
       })
     }
@@ -221,8 +227,14 @@ export function TransactionsView({
         const pct = filteredStats.expense > 0 ? Math.round((topVal / filteredStats.expense) * 100) : 0
         list.push({
           badge: '02 · POS DOMINAN',
-          title: `${topCat} menyerap ${pct}% belanja.`,
-          body: `Sebesar ${currency(topVal)} dialokasikan untuk ${topCat}. Pastikan ini selaras dengan prioritas kebutuhanmu.`,
+          title:
+            activeScope === 'business'
+              ? `${topCat} menyerap ${pct}% biaya.`
+              : `${topCat} menyerap ${pct}% belanja.`,
+          body:
+            activeScope === 'business'
+              ? `Sebesar ${currency(topVal)} dialokasikan ke ${topCat}. Pantau rasio pos ini terhadap omzet periode berjalan.`
+              : `Sebesar ${currency(topVal)} dialokasikan untuk ${topCat}. Pastikan ini selaras dengan prioritas kebutuhanmu.`,
           tone: 'blue',
         })
       }
@@ -232,11 +244,14 @@ export function TransactionsView({
     list.push({
       badge: '03 · KONSISTENSI',
       title: `${data.transactions.length} transaksi tercatat.`,
-      body: 'Kebiasaan mencatat secara teratur adalah fondasi ketenangan finansial. Kamu memegang kendali penuh atas keuanganmu.',
+      body:
+        activeScope === 'business'
+          ? 'Pencatatan rutin harian membantu melihat kesehatan modal kerja dan memudahkan penyusunan rekap bulanan.'
+          : 'Kebiasaan mencatat secara teratur adalah fondasi ketenangan finansial. Kamu memegang kendali penuh atas keuanganmu.',
     })
 
     return list
-  }, [data.transactions.length, filtered, filteredStats])
+  }, [data.transactions.length, filtered, filteredStats, activeScope])
 
   const currentInsight = companionInsights[tipIndex % companionInsights.length] || companionInsights[0]
 
@@ -400,7 +415,7 @@ export function TransactionsView({
   return (
     <>
       <PageHeader
-        eyebrow={activeScope === 'business' ? 'BUKU KAS USAHA (80%)' : 'KAS PRIBADI (20%)'}
+        eyebrow={activeScope === 'business' ? 'BUKU KAS USAHA (UMKM)' : 'KAS PRIBADI PEMILIK'}
         title="Transaksi"
         subtitle={
           activeScope === 'business'
@@ -779,15 +794,21 @@ export function TransactionsView({
           {filtered.length > 0 && (
             <div className="mb-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 rounded-xl bg-paper/80 p-3 border border-line/60 text-xs shadow-2xs">
               <div className="col-span-2 sm:col-span-1">
-                <span className="block text-xs sm:text-xs font-bold text-ink/90 uppercase tracking-wider">Pemasukan</span>
+                <span className="block text-xs sm:text-xs font-bold text-ink/90 uppercase tracking-wider">
+                  {activeScope === 'business' ? 'Omzet Masuk' : 'Pemasukan'}
+                </span>
                 <strong className="text-green !font-numeric tabular-nums font-extrabold text-[15px] sm:text-base">{currency(filteredStats.income)}</strong>
               </div>
               <div>
-                <span className="block text-xs sm:text-xs font-bold text-ink/90 uppercase tracking-wider">Pengeluaran</span>
+                <span className="block text-xs sm:text-xs font-bold text-ink/90 uppercase tracking-wider">
+                  {activeScope === 'business' ? 'Biaya Usaha' : 'Pengeluaran'}
+                </span>
                 <strong className="text-coral !font-numeric tabular-nums font-extrabold text-[15px] sm:text-base">{currency(filteredStats.expense)}</strong>
               </div>
               <div>
-                <span className="block text-xs sm:text-xs font-bold text-ink/90 uppercase tracking-wider">Net Sisa</span>
+                <span className="block text-xs sm:text-xs font-bold text-ink/90 uppercase tracking-wider">
+                  {activeScope === 'business' ? 'Arus Kas Bersih' : 'Net Sisa'}
+                </span>
                 <strong className={`!font-numeric tabular-nums font-extrabold text-[15px] sm:text-base ${filteredStats.balance >= 0 ? 'text-blue' : 'text-coral'}`}>
                   {currency(filteredStats.balance)}
                 </strong>
@@ -861,30 +882,29 @@ export function TransactionsView({
           )}
         </section>
 
-        {/* Dynamic Financial Companion Card (Solves Image 3 static card & Image 1 redundancy) */}
+        {/* Dynamic Financial Companion Card */}
         <aside className="panel quick-note flex flex-col justify-between">
-          <div>
+          <div className="relative z-10">
             <div className="flex items-center justify-between">
               <span className="note-number flex items-center gap-1">
                 <Sparkles size={13} className="text-green" />
                 {currentInsight.badge}
               </span>
-              {/* Top-right next button removed per user request (redundant) */}
             </div>
             <h3 className="mt-6 font-display font-bold">{currentInsight.title}</h3>
             <p className="mt-3 text-xs leading-relaxed text-[#B9C6BD]">{currentInsight.body}</p>
           </div>
-          
-          <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[10px] text-white/60">
+
+          <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-2 text-[10px] text-white/60">
             <span>Wawasan Cukupin™</span>
             {companionInsights.length > 1 && (
               <button
                 type="button"
                 onClick={() => setTipIndex(prev => prev + 1)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-mint hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
+                className="group inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-mint transition-colors duration-150 hover:bg-white/20 hover:border-mint/40 active:scale-[0.98] cursor-pointer"
               >
                 <span>Tips Berikutnya</span>
-                <ChevronRight size={13} />
+                <ChevronRight size={13} className="transition-transform duration-150 group-hover:translate-x-0.5" />
               </button>
             )}
           </div>
@@ -1093,7 +1113,7 @@ export function TransactionsView({
             }}
           >
             <p className="text-xs text-muted leading-relaxed">
-              Mencatat penarikan gaji pemilik sebagai pengeluaran <strong className="text-ink">Prive Pemilik</strong> di Buku Kas Usaha (80%) sekaligus pemasukan di <strong className="text-blue">Kas Pribadi (20%)</strong> agar laporan laba usaha tetap murni.
+              Mencatat penarikan gaji pemilik sebagai pengeluaran <strong className="text-ink">Prive Pemilik</strong> di Buku Kas Usaha sekaligus pemasukan di <strong className="text-blue">Kas Pribadi</strong> agar laporan laba usaha tetap murni.
             </p>
             <label className="block text-xs font-bold text-ink">
               Nominal Prive (Rp)

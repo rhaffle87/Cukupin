@@ -52,13 +52,13 @@ export const SCOPE_META: Record<
   business: {
     label: 'Usaha (UMKM)',
     shortLabel: 'UMKM',
-    badge: '80% Fokus Usaha',
+    badge: 'Fokus Usaha',
     subtitle: 'Pantau omzet, HPP bahan baku, operasional, dan margin laba bersih.',
   },
   personal: {
     label: 'Kas Pribadi',
     shortLabel: 'Pribadi',
-    badge: '20% Kas Pribadi',
+    badge: 'Kas Pribadi',
     subtitle: 'Kelola jatah prive pemilik, anggaran rumah tangga, dan tabungan pribadi.',
   },
 }

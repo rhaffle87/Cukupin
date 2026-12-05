@@ -165,11 +165,13 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
           </div>
         )}
 
-        {/* Dual-Ledger 80:20 Scope Switcher (UMKM Primary 80% / Personal 20%) */}
+        {/* Dual-Ledger Scope Switcher (UMKM Primary / Personal) */}
         <div className="mb-4 rounded-2xl border border-sidebar-border bg-card/85 p-1.5 shadow-2xs md:hidden lg:block">
           <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[9px] font-bold tracking-widest text-muted uppercase">
             <span>BUKU KAS</span>
-            <span className="text-green">{activeScope === 'business' ? '80% UMKM' : '20% PRIBADI'}</span>
+            <span className={activeScope === 'business' ? 'text-green' : 'text-blue'}>
+              {activeScope === 'business' ? 'UMKM' : 'PRIBADI'}
+            </span>
           </div>
           <div className="grid grid-cols-2 gap-1" role="group" aria-label="Pilih buku kas">
             <button
@@ -249,7 +251,7 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
                   {user?.email?.split('@')[0] || 'User'}
                 </strong>
                 <span className="shrink-0 rounded-md bg-green-soft px-1.5 py-0.5 text-[9px] font-bold text-green uppercase">
-                  Pro
+                  Early Access
                 </span>
               </div>
               <small className="truncate text-[11px] text-muted">
@@ -387,7 +389,7 @@ export function AppShell({ children, user, onSignOut }: AppShellProps) {
       )}
 
       {showReminderModal && (
-        <DailyReminderModal onClose={() => setShowReminderModal(false)} />
+        <DailyReminderModal onClose={() => setShowReminderModal(false)} activeScope={activeScope} />
       )}
 
       {showSecurityModal && (

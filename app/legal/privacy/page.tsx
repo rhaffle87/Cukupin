@@ -157,12 +157,14 @@ export default function PrivacyPolicyPage() {
             <div className="pt-4 border-t border-line/60">
               <div className="rounded-xl border border-green/30 bg-green-soft/40 p-3.5 text-[11px] text-muted">
                 <strong className="block font-bold text-ink text-xs mb-1">Butuh Bantuan Privasi?</strong>
-                Hubungi Petugas Pelindungan Data kami melalui email resmi:
+                Hubungi tim pelindungan data kami melalui saluran dukungan resmi:
                 <a
-                  href="mailto:privasi@cukupin.app"
+                  href="https://github.com/rhaffle87/Cukupin/issues"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="mt-2 inline-flex items-center gap-1.5 font-bold text-green hover:underline"
                 >
-                  <Mail size={13} /> privasi@cukupin.app
+                  <Mail size={13} /> GitHub Support / Issues
                 </a>
               </div>
             </div>
@@ -435,18 +437,17 @@ export default function PrivacyPolicyPage() {
               <div className="rounded-xl border border-line bg-paper/60 p-5 space-y-2 text-xs">
                 <div className="flex items-center gap-2">
                   <strong className="text-ink">Nama Layanan:</strong>
-                  <span className="text-muted">Cukupin™ (Catat Santai)</span>
+                  <span className="text-muted">Cukupin™ (Buku Kas UMKM &amp; Pribadi)</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <strong className="text-ink">Email Khusus Privasi & DPO:</strong>
-                  <a href="mailto:privasi@cukupin.app" className="font-bold text-green hover:underline">
-                    privasi@cukupin.app
-                  </a>
-                </div>
-                <div className="flex items-center gap-2">
-                  <strong className="text-ink">Email Umum / Dukungan:</strong>
-                  <a href="mailto:halo@cukupin.app" className="font-bold text-blue hover:underline">
-                    halo@cukupin.app
+                  <strong className="text-ink">Saluran Privasi, DPO &amp; Dukungan:</strong>
+                  <a
+                    href="https://github.com/rhaffle87/Cukupin/issues"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-green hover:underline"
+                  >
+                    GitHub Support / Issues
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
@@ -467,7 +468,14 @@ export default function PrivacyPolicyPage() {
           <div className="flex items-center gap-6 font-medium">
             <Link href="/" className="hover:text-ink transition-colors">Beranda</Link>
             <Link href="/legal/terms" className="hover:text-ink transition-colors">Syarat & Ketentuan</Link>
-            <a href="mailto:privasi@cukupin.app" className="hover:text-ink transition-colors">Hubungi Privasi</a>
+            <a
+              href="https://github.com/rhaffle87/Cukupin/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-ink transition-colors"
+            >
+              Bantuan &amp; Privasi
+            </a>
           </div>
         </div>
       </footer>

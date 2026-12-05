@@ -85,7 +85,7 @@ export default function TermsOfServicePage() {
               <Scale size={13} className="text-blue" /> Yurisdiksi: Republik Indonesia
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 font-medium text-ink shadow-2xs">
-              <ShieldCheck size={13} className="text-green" /> Bebas Biaya & Tanpa Iklan
+              <ShieldCheck size={13} className="text-green" /> Paket Free Gratis Selamanya · Tanpa Iklan
             </span>
           </div>
         </div>
@@ -149,12 +149,14 @@ export default function TermsOfServicePage() {
             <div className="pt-4 border-t border-line/60">
               <div className="rounded-xl border border-blue/30 bg-blue-soft/40 p-3.5 text-[11px] text-muted">
                 <strong className="block font-bold text-ink text-xs mb-1">Pertanyaan Hukum?</strong>
-                Tim legal kami siap membantu menjawab pertanyaan Anda melalui email:
+                Tim dukungan kami siap membantu menjawab pertanyaan Anda melalui saluran resmi:
                 <a
-                  href="mailto:legal@cukupin.app"
+                  href="https://github.com/rhaffle87/Cukupin/issues"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="mt-2 inline-flex items-center gap-1.5 font-bold text-blue hover:underline"
                 >
-                  <Mail size={13} /> legal@cukupin.app
+                  <Mail size={13} /> GitHub Support / Issues
                 </a>
               </div>
             </div>
@@ -376,18 +378,17 @@ export default function TermsOfServicePage() {
               <div className="rounded-xl border border-line bg-paper/60 p-5 space-y-2 text-xs">
                 <div className="flex items-center gap-2">
                   <strong className="text-ink">Layanan:</strong>
-                  <span className="text-muted">Cukupin™ (Catat Santai)</span>
+                  <span className="text-muted">Cukupin™ (Buku Kas UMKM &amp; Pribadi)</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <strong className="text-ink">Email Urusan Hukum:</strong>
-                  <a href="mailto:legal@cukupin.app" className="font-bold text-blue hover:underline">
-                    legal@cukupin.app
-                  </a>
-                </div>
-                <div className="flex items-center gap-2">
-                  <strong className="text-ink">Email Pengaduan Privasi:</strong>
-                  <a href="mailto:privasi@cukupin.app" className="font-bold text-green hover:underline">
-                    privasi@cukupin.app
+                  <strong className="text-ink">Saluran Korespondensi Hukum &amp; Privasi:</strong>
+                  <a
+                    href="https://github.com/rhaffle87/Cukupin/issues"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-blue hover:underline"
+                  >
+                    GitHub Support / Issues
                   </a>
                 </div>
               </div>
@@ -404,7 +405,14 @@ export default function TermsOfServicePage() {
           <div className="flex items-center gap-6 font-medium">
             <Link href="/" className="hover:text-ink transition-colors">Beranda</Link>
             <Link href="/legal/privacy" className="hover:text-ink transition-colors">Kebijakan Privasi</Link>
-            <a href="mailto:legal@cukupin.app" className="hover:text-ink transition-colors">Hubungi Legal</a>
+            <a
+              href="https://github.com/rhaffle87/Cukupin/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-ink transition-colors"
+            >
+              Hubungi Support
+            </a>
           </div>
         </div>
       </footer>

@@ -65,7 +65,10 @@ const config: Config = {
         coral: {
           DEFAULT: '#D98362',
           soft: '#F8EBE5',
+          dark: '#B35634',
+          light: '#F4B8A2',
         },
+        canvas: '#F5F4EE',
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'DM Sans', 'sans-serif'],

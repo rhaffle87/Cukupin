@@ -38,7 +38,7 @@ export default function LandingPage() {
     },
     {
       q: 'Bagaimana pembagian fitur UMKM dan Pribadi di Cukupin™?',
-      a: 'Cukupin™ dirancang dengan fokus 80% untuk pembukuan operasional UMKM (catat omzet kasir/QRIS/ojol, HPP bahan baku, gaji kru, sewa, dan margin laba) serta 20% ruang terpisah untuk kas pribadi pemilik (Prive & tabungan keluarga) agar modal usaha tidak pernah tercampur.',
+      a: 'Cukupin™ dirancang khusus untuk pembukuan operasional UMKM (catat omzet kasir/QRIS/ojol, HPP bahan baku, gaji kru, sewa, dan margin laba) serta ruang terpisah untuk kas pribadi pemilik (Prive & tabungan keluarga) agar modal usaha tidak pernah tercampur.',
     },
     {
       q: 'Apakah Cukupin™ meminta akses ke rekening bank atau mutasi OTP?',
@@ -63,36 +63,46 @@ export default function LandingPage() {
       <JsonLd />
 
       {/* Navigation Bar */}
-      <header className="sticky top-0 z-40 flex w-full items-center justify-between border-b border-line/60 bg-paper/85 px-6 py-3.5 backdrop-blur-md md:px-12">
-        <Brand />
-        <nav className="hidden items-center gap-6 text-xs font-semibold text-muted md:flex" aria-label="Navigasi Utama">
-          <a href="#masalah" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Masalah</a>
-          <a href="#fitur" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Fitur UMKM</a>
-          <a href="#cara-kerja" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Cara Kerja</a>
-          <a href="#perbandingan" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Perbandingan</a>
-          <a href="#harga" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Paket Harga</a>
-          <a href="#faq" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Tanya Jawab</a>
-        </nav>
-        <div className="flex items-center gap-3">
-          <Link href="/auth/login" className="text-xs font-bold text-muted hover:text-ink transition-colors px-2 py-1 focus-visible:ring-2 focus-visible:ring-green rounded-md">
-            Masuk
-          </Link>
-          <Link
-            href="/auth/login"
-            className="flex items-center justify-center rounded-xl bg-ink px-4 py-2 text-xs font-bold !text-white shadow-sm transition-all hover:bg-ink/90 active:scale-95 focus-visible:ring-2 focus-visible:ring-green"
-          >
-            Mulai Sekarang
-          </Link>
+      <header className="sticky top-0 z-40 border-b border-line/60 bg-paper/85 backdrop-blur-md">
+        <div className="flex w-full items-center justify-between px-6 py-3.5 md:px-12">
+          <Brand />
+          <nav className="hidden items-center gap-6 text-xs font-semibold text-muted md:flex" aria-label="Navigasi Utama">
+            <a href="#masalah" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Masalah</a>
+            <a href="#fitur" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Fitur Utama</a>
+            <a href="#cara-kerja" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Cara Kerja</a>
+            <a href="#perbandingan" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Perbandingan</a>
+            <a href="#harga" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Paket Harga</a>
+            <a href="#faq" className="hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded-md px-1">Tanya Jawab</a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link href="/auth/login" className="text-xs font-bold text-muted hover:text-ink transition-colors px-2 py-1 focus-visible:ring-2 focus-visible:ring-green rounded-md">
+              Masuk
+            </Link>
+            <Link
+              href="/auth/login"
+              className="flex items-center justify-center rounded-xl bg-ink px-4 py-2 text-xs font-bold !text-white shadow-sm transition-all hover:bg-ink/90 active:scale-95 focus-visible:ring-2 focus-visible:ring-green"
+            >
+              Mulai Sekarang
+            </Link>
+          </div>
         </div>
+        <nav className="flex md:hidden items-center gap-4 overflow-x-auto border-t border-line/40 px-6 py-2 text-[11px] font-semibold text-muted whitespace-nowrap" aria-label="Navigasi Mobile">
+          <a href="#masalah" className="hover:text-ink">Masalah</a>
+          <a href="#fitur" className="hover:text-ink">Fitur Utama</a>
+          <a href="#cara-kerja" className="hover:text-ink">Cara Kerja</a>
+          <a href="#perbandingan" className="hover:text-ink">Perbandingan</a>
+          <a href="#harga" className="hover:text-ink">Harga</a>
+          <a href="#faq" className="hover:text-ink">FAQ</a>
+        </nav>
       </header>
 
-      {/* Hero Section with 80:20 UMKM:Personal Positioning & Interactive Dual-Ledger Preview */}
+      {/* Hero Section with UMKM + Personal Positioning & Interactive Dual-Ledger Preview */}
       <section className="relative overflow-hidden px-6 pt-12 pb-16 md:pt-20 md:pb-24 text-center">
         <div className="pointer-events-none absolute left-1/2 top-1/3 -z-10 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-soft/60 blur-[100px] md:h-[540px] md:w-[540px]" />
 
         <div className="mx-auto max-w-4xl flex flex-col items-center">
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-green/20 bg-green-soft px-3.5 py-1 text-[11px] font-bold tracking-widest text-green uppercase shadow-xs">
-            <Store size={13} /> 80% Kas Usaha UMKM · 20% Kas Pribadi
+            <Store size={13} /> Buku Kas UMKM · Kas Pribadi Terpisah
           </span>
 
           <h1 className="font-display text-[2.25rem] font-bold leading-[1.08] tracking-tight text-ink sm:text-[3.15rem] md:text-[3.75rem] lg:text-[4.1rem]">
@@ -114,7 +124,7 @@ export default function LandingPage() {
             </Link>
             <a
               href="#harga"
-              className="group flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-line bg-card px-6 text-sm font-bold text-ink transition-all hover:bg-paper active:scale-98 focus-visible:ring-2 focus-visible:ring-green"
+              className="group flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-line bg-card px-6 text-sm font-bold text-ink transition-all hover:bg-paper active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-green"
             >
               Lihat Paket Harga
               <ArrowDown size={14} className="text-muted transition-transform duration-200 group-hover:translate-y-0.5" />
@@ -129,7 +139,7 @@ export default function LandingPage() {
                   <Layers size={16} />
                 </span>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted">PRATINJAU DUAL-LEDGER 80:20</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted">PRATINJAU DUAL-LEDGER</p>
                   <p className="text-xs font-bold text-ink">Satu akun, dua buku kas yang tidak saling mengotori</p>
                 </div>
               </div>
@@ -142,7 +152,7 @@ export default function LandingPage() {
                     previewScope === 'business' ? 'bg-ink text-white shadow-xs' : 'text-muted hover:text-ink'
                   }`}
                 >
-                  <Store size={13} /> Usaha UMKM (80%)
+                  <Store size={13} /> Usaha (UMKM)
                 </button>
                 <button
                   type="button"
@@ -151,7 +161,7 @@ export default function LandingPage() {
                     previewScope === 'personal' ? 'bg-ink text-white shadow-xs' : 'text-muted hover:text-ink'
                   }`}
                 >
-                  <User size={13} /> Pribadi / Prive (20%)
+                  <User size={13} /> Pribadi / Prive
                 </button>
               </div>
             </div>
@@ -200,7 +210,7 @@ export default function LandingPage() {
             <strong className="block text-[11px] uppercase tracking-wider text-green font-bold mb-1">
               Tentang Cukupin™
             </strong>
-            Cukupin™ adalah aplikasi pembukuan kas harian untuk UMKM mikro dan pemilik usaha yang mengutamakan pemisahan kas bisnis (80%) dan kas pribadi (20%) — ringan, bekerja luring (offline PWA), bebas iklan, dan tanpa perlu integrasi rekening bank.
+            Cukupin™ adalah aplikasi pembukuan kas harian untuk UMKM mikro dan pemilik usaha yang mengutamakan pemisahan kas bisnis dan kas pribadi secara bersih — ringan, bekerja luring (offline PWA), bebas iklan, dan tanpa perlu integrasi rekening bank.
           </blockquote>
 
           {/* Micro Social Proof & Security Badges */}
@@ -273,10 +283,10 @@ export default function LandingPage() {
           <div className="rounded-[28px] border border-line bg-ink p-8 md:p-14 text-white relative overflow-hidden">
             <div className="pointer-events-none absolute -right-20 -top-20 h-[360px] w-[360px] rounded-full border border-white/10" />
             <div className="relative z-10 max-w-xl">
-              <p className="text-[10px] font-bold tracking-widest text-[#B9C6BD] uppercase">FILOSOFI QUIET LEDGER (80:20)</p>
+              <p className="text-[10px] font-bold tracking-widest text-[#B9C6BD] uppercase">FILOSOFI QUIET LEDGER</p>
               <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
-                80% fokus jaga margin usaha.<br />
-                <em className="text-mint not-italic">20% tetap rapikan kas pribadi.</em>
+                Fokus penuh jaga margin usaha.<br />
+                <em className="text-mint not-italic">Sekaligus rapikan kas pribadi.</em>
               </h2>
               <p className="mt-4 text-xs sm:text-sm leading-relaxed text-[#C0CBC4]">
                 Cukupin™ mengikuti prinsip pembukuan kas tunggal standar SAK EMKM yang membumi. Catat omzet &amp; HPP secepat kilat di kasir, lalu sisihkan jatah pribadi pemilik lewat fitur Prive dalam 1 klik.
@@ -298,7 +308,7 @@ export default function LandingPage() {
       <section id="fitur" className="border-t border-line/60 bg-paper px-6 py-16 md:py-24">
         <div className="mx-auto max-w-4xl">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">FITUR UTAMA (80% UMKM · 20% PRIBADI)</p>
+            <p className="text-[10px] font-bold tracking-widest text-slate uppercase">FITUR UTAMA · UMKM &amp; PRIBADI</p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-ink">
               Dirancang untuk ritme cepat warung, kedai &amp; toko
             </h2>
@@ -371,7 +381,7 @@ export default function LandingPage() {
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue">
                     <Briefcase size={20} />
                   </div>
-                  <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-[10px] font-bold text-blue uppercase">20% Kas Pribadi &amp; Prive</span>
+                  <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-[10px] font-bold text-blue uppercase">Kas Pribadi &amp; Prive</span>
                 </div>
                 <h3 className="font-display text-lg sm:text-xl font-bold text-ink">
                   Pemisahan Prive Pemilik, Budget 50/30/20 &amp; Wishlist Anti-Impulsif
@@ -471,7 +481,7 @@ export default function LandingPage() {
                 </tr>
                 <tr>
                   <th scope="row" className="p-4 font-semibold text-ink text-left">Pemisahan Kas UMKM &amp; Pribadi</th>
-                  <td className="p-4 text-green font-bold bg-green-soft/20">Dual-Ledger 80:20 + Transfer Prive</td>
+                  <td className="p-4 text-green font-bold bg-green-soft/20">Dual-Ledger Terpisah + Transfer Prive</td>
                   <td className="p-4 text-muted">Harus buat 2 perusahaan terpisah</td>
                   <td className="p-4 text-muted">Sering tercampur di satu buku</td>
                 </tr>
@@ -592,7 +602,7 @@ export default function LandingPage() {
 
               <Link
                 href="/auth/login?plan=free"
-                className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-98"
+                className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-[0.98]"
               >
                 Mulai Gratis
               </Link>
@@ -632,7 +642,7 @@ export default function LandingPage() {
                 <ul className="space-y-3 text-xs text-ink">
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
-                    <span><strong>Dual-Ledger 80:20:</strong> Buku Kas Usaha &amp; Kas Pribadi terpisah</span>
+                    <span><strong>Dual-Ledger Terpisah:</strong> Buku Kas Usaha &amp; Kas Pribadi</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check size={15} className="mt-0.5 shrink-0 text-green" />
@@ -655,7 +665,7 @@ export default function LandingPage() {
 
               <Link
                 href={`/auth/login?plan=${billingCycle === 'annual' ? 'pro-annual' : 'pro-monthly'}`}
-                className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink text-xs font-bold !text-white shadow-md transition-all hover:bg-ink/90 active:scale-98"
+                className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink text-xs font-bold !text-white shadow-md transition-all hover:bg-ink/90 active:scale-[0.98]"
               >
                 <span>Pilih Cukupin™ Pro</span>
                 <ArrowRight size={14} />
@@ -698,7 +708,7 @@ export default function LandingPage() {
 
               <Link
                 href="/auth/login?plan=pay-per-export"
-                className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-98"
+                className="mt-8 flex h-11 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs font-bold text-ink transition-all hover:bg-line/40 active:scale-[0.98]"
               >
                 Gunakan Saat Butuh
               </Link>
@@ -786,7 +796,7 @@ export default function LandingPage() {
             <div className="lg:col-span-5 flex flex-col items-start gap-4">
               <Brand />
               <p className="text-xs leading-relaxed text-muted max-w-sm">
-                Buku kas digital tenang untuk UMKM mikro (80%) dan keuangan pribadi pemilik (20%). Tanpa akses rekening bank, siap offline (PWA), dan bebas iklan selamanya.
+                Buku kas digital tenang untuk operasional UMKM mikro dan keuangan pribadi pemilik. Tanpa akses rekening bank, siap offline (PWA), dan bebas iklan selamanya.
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -815,7 +825,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <a href="#fitur" className="text-muted hover:text-ink transition-colors focus-visible:ring-2 focus-visible:ring-green rounded">
-                    Fitur 80:20
+                    Fitur Utama
                   </a>
                 </li>
                 <li>

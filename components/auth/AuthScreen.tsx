@@ -145,11 +145,11 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
             Catat santai, tahu arah uangmu
           </p>
           <h1 className="mb-6 font-display text-4xl font-bold leading-tight md:text-5xl lg:text-6xl">
-            Yang penting bukan banyaknya.<br />
-            <em className="text-green-soft not-italic">Yang penting cukup.</em>
+            Omzet aman terkendali.<br />
+            <em className="text-green-soft not-italic">Kas pribadi pun rapi.</em>
           </h1>
           <p className="max-w-md text-base leading-relaxed text-white/70">
-            Bantu kamu pantau uang masuk dan keluar tiap bulan dengan santai.
+            Buku kas digital tenang untuk UMKM dan keuangan pribadi. Pisahkan modal usaha, HPP, dan jatah prive pemilik tanpa ribet.
           </p>
         </div>
 
@@ -182,7 +182,7 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
             {mode === 'login'
               ? 'Yuk lanjut pantau arus kas usaha & pribadimu.'
               : mode === 'register'
-                ? 'Simpel, siap offline, dan pisahkan kas usaha (80%) serta pribadi (20%).'
+                ? 'Simpel, siap offline, dan pisahkan buku kas usaha serta kas pribadi.'
                 : mode === 'update_password'
                   ? 'Masukkan password baru minimal 6 karakter untuk menyelesaikan pemulihan akun.'
                   : 'Masukkan email terdaftar untuk menerima tautan reset password.'}
@@ -260,7 +260,7 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
             )}
 
             <button
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink p-3.5 text-sm font-bold text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer"
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink p-3.5 text-sm font-bold !text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer"
               disabled={busy}
             >
               {busy ? (

@@ -146,9 +146,9 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
       type: 'expense' as const,
       description: item.name,
       amount: Number(item.price),
-      category: 'Shopping',
+      category: activeScope === 'business' ? 'Operasional' : 'Shopping',
       transaction_date: isoDate(new Date()),
-      note: 'Dibeli dari Wishlist',
+      note: activeScope === 'business' ? 'Dibeli dari Rencana Aset Usaha' : 'Dibeli dari Wishlist',
       payment_method: 'Transfer Bank',
       scope: activeScope,
       created_at: new Date().toISOString(),
@@ -183,7 +183,7 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
           amount: Number(item.price),
           category: activeScope === 'business' ? 'Operasional' : 'Shopping',
           transaction_date: isoDate(new Date()),
-          note: 'Dibeli dari Wishlist',
+          note: activeScope === 'business' ? 'Dibeli dari Rencana Aset Usaha' : 'Dibeli dari Wishlist',
           payment_method: 'Transfer Bank',
           scope: activeScope,
         },
@@ -217,7 +217,7 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
       amount: Number(item.price),
       category: activeScope === 'business' ? 'Operasional' : 'Shopping',
       transaction_date: isoDate(new Date()),
-      note: 'Dibeli dari Wishlist',
+      note: activeScope === 'business' ? 'Dibeli dari Rencana Aset Usaha' : 'Dibeli dari Wishlist',
       payment_method: 'Transfer Bank',
       scope: activeScope,
     }).select().single()
@@ -230,7 +230,7 @@ export function WishlistView({ supabase, data, userId, activeScope = 'business' 
         amount: Number(item.price),
         category: activeScope === 'business' ? 'Operasional' : 'Shopping',
         transaction_date: isoDate(new Date()),
-        note: 'Dibeli dari Wishlist [Metode: Transfer Bank]',
+        note: activeScope === 'business' ? 'Dibeli dari Rencana Aset Usaha [Metode: Transfer Bank]' : 'Dibeli dari Wishlist [Metode: Transfer Bank]',
         scope: activeScope,
       }).select().single()
     }

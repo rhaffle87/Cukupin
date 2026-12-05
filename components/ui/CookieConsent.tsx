@@ -47,7 +47,7 @@ export function CookieConsent() {
           </button>
           <button 
             onClick={accept} 
-            className="flex flex-1 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 md:flex-none"
+            className="flex flex-1 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-xs font-bold !text-white shadow-lg shadow-ink/10 transition-all hover:-translate-y-0.5 hover:bg-ink/90 md:flex-none"
           >
             Terima
           </button>

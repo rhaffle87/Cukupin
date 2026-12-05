@@ -244,7 +244,7 @@ export function MonthlyExpenseTemplate({
         </h1>
         {userEmail && (
           <p className="mt-1 text-[11px] font-medium text-[#6B7280]">
-            Akun: {userEmail} · Buku Kas: {activeScope === 'business' ? 'Usaha (80%)' : 'Pribadi (20%)'}
+            Akun: {userEmail} · Buku Kas: {activeScope === 'business' ? 'Usaha (UMKM)' : 'Pribadi'}
           </p>
         )}
       </div>

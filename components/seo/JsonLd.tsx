@@ -48,7 +48,7 @@ export function JsonLd() {
         },
       ],
       featureList: [
-        'Dual-Ledger 80:20: Buku Kas Usaha UMKM & Kas Pribadi (Prive) terpisah',
+        'Dual-Ledger Terpisah: Buku Kas Usaha UMKM & Kas Pribadi (Prive)',
         'Pencatatan omzet, HPP bahan baku, dan operasional offline-ready (PWA)',
         'Pemantauan pembayaran Kas Laci, QRIS, E-Wallet, dan Transfer Bank',
         'Tagihan tetap usaha otomatis (Sewa, Gaji Kru, Utilitas)',
@@ -74,7 +74,7 @@ export function JsonLd() {
           name: 'Bagaimana pembagian mode UMKM dan Pribadi di Cukupin™?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Cukupin™ memprioritaskan 80% alur pembukuan UMKM (omzet kasir/online, HPP bahan baku, gaji kru, sewa, dan margin laba) sambil menyediakan 20% ruang terpisah untuk kas pribadi pemilik (Prive) agar modal usaha tidak tercampur uang rumah tangga.',
+            text: 'Cukupin™ memprioritaskan alur pembukuan UMKM (omzet kasir/online, HPP bahan baku, gaji kru, sewa, dan margin laba) sambil menyediakan ruang terpisah untuk kas pribadi pemilik (Prive) agar modal usaha tidak tercampur uang rumah tangga.',
           },
         },
         {

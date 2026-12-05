@@ -1,13 +1,13 @@
 import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		name: 'Cukupin™: Catat santai, tahu arah uangmu',
+		name: 'Cukupin™: Buku Kas UMKM & Keuangan Pribadi',
 		short_name: 'Cukupin™',
-		description: 'Catat pengeluaran harian, pantau uang masuk-keluar, dan atur keuangan dengan santai.',
+		description: 'Catat omzet, HPP bahan baku, operasional UMKM, serta kas pribadi terpisah dalam satu buku kas tenang siap offline.',
 		start_url: '/',
 		display: 'standalone',
-		background_color: '#F7F6F0',
-		theme_color: '#F7F6F0',
+		background_color: '#FAF9F5',
+		theme_color: '#FAF9F5',
 		orientation: 'portrait-primary',
 		icons: [{
 			src: '/icon-192.png',

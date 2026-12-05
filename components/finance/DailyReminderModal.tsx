@@ -4,12 +4,14 @@ import React, { useState, useEffect } from 'react'
 import { Bell, BellOff, Check, Send, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Modal } from '@/components/ui/Modal'
+import type { LedgerScope } from '@/lib/database.types'
 
 interface DailyReminderModalProps {
   onClose: () => void
+  activeScope?: LedgerScope
 }
 
-export function DailyReminderModal({ onClose }: DailyReminderModalProps) {
+export function DailyReminderModal({ onClose, activeScope = 'business' }: DailyReminderModalProps) {
   const [enabled, setEnabled] = useState(false)
   const [time, setTime] = useState('20:00')
   const [permission, setPermission] = useState<NotificationPermission>('default')
@@ -81,8 +83,11 @@ export function DailyReminderModal({ onClose }: DailyReminderModalProps) {
 
   function triggerNotification() {
     try {
-      new Notification('cukupin: Catat Santai', {
-        body: 'Halo! Jangan lupa catat pengeluaran hari ini biar tetap santai dan cukup sampai akhir bulan.',
+      new Notification('Cukupin™ · Pengingat Catat Kas', {
+        body:
+          activeScope === 'business'
+            ? 'Jangan lupa catat omzet tutup shift dan belanja bahan baku hari ini.'
+            : 'Yuk catat pengeluaran harianmu biar keuangan pribadi tetap tenang.',
         icon: '/icon-192.png',
         badge: '/icon.png',
       })

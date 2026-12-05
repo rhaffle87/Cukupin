@@ -82,7 +82,7 @@ export function ReportsView({
   return (
     <>
       <PageHeader
-        eyebrow={activeScope === 'business' ? 'LAPORAN UMKM (80%)' : 'LAPORAN PRIBADI (20%)'}
+        eyebrow={activeScope === 'business' ? 'LAPORAN UMKM' : 'LAPORAN PRIBADI'}
         title="Laporan"
         subtitle={
           activeScope === 'business'
@@ -257,7 +257,7 @@ export function ReportsView({
 
             <div className="rounded-xl border border-line/60 bg-paper/60 p-4">
               <div className="flex items-center justify-between mb-2">
-                <strong className="text-xs font-bold text-ink">Prive Pemilik (20%)</strong>
+                <strong className="text-xs font-bold text-ink">Prive Pemilik</strong>
                 <span className="text-xs font-bold text-green">
                   {bizMetrics.omzet > 0 ? Math.round((bizMetrics.prive / bizMetrics.omzet) * 100) : 0}% omzet
                 </span>
@@ -409,7 +409,9 @@ export function ReportsView({
         <section className="mb-4 rounded-[18px] border border-line bg-card p-5 shadow-[0_5px_20px_rgba(30,50,73,0.025)] md:p-6">
           <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <Eyebrow>TARGET TABUNGAN & RENCANA MASA DEPAN</Eyebrow>
+              <Eyebrow>
+                {activeScope === 'business' ? 'TARGET MODAL & EKSPANSI USAHA' : 'TARGET TABUNGAN & RENCANA MASA DEPAN'}
+              </Eyebrow>
               <h2 className="mt-1 font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
                 Progres & Estimasi Pencapaian
               </h2>
@@ -478,7 +480,7 @@ export function ReportsView({
                     <div className="mt-3 flex items-center gap-1.5 rounded-xl border border-line/60 bg-card px-2.5 py-1.5 text-[11px] text-muted">
                       <Sparkles size={13} className="text-green shrink-0" />
                       <span>
-                        Nabung ~{shortCurrency(monthlyPace)}/bln untuk capai dalam 3 bulan
+                        {activeScope === 'business' ? 'Sisihkan laba' : 'Nabung'} ~{shortCurrency(monthlyPace)}/bln untuk capai dalam 3 bulan
                       </span>
                     </div>
                   )}
@@ -521,8 +523,8 @@ export function ReportsView({
                   </strong>
                   <p className="mt-0.5 text-muted leading-relaxed">
                     {isFeasible
-                      ? `Sisa bersih periode ini cukup untuk mendanai komitmen seluruh target tabungan aktif (~${shortCurrency(totalMonthlyPaceNeeded)}/bln). Pertahankan ritme ini!`
-                      : `Kebutuhan tabungan terencana adalah ~${shortCurrency(totalMonthlyPaceNeeded)}/bln. Pertimbangkan untuk mengurangi belanja non-esensial.`}
+                      ? `Sisa bersih periode ini cukup untuk mendanai komitmen seluruh ${activeScope === 'business' ? 'target modal usaha aktif' : 'target tabungan aktif'} (~${shortCurrency(totalMonthlyPaceNeeded)}/bln). Pertahankan ritme ini!`
+                      : `Kebutuhan alokasi terencana adalah ~${shortCurrency(totalMonthlyPaceNeeded)}/bln. Pertimbangkan untuk meninjau ulang belanja non-esensial.`}
                   </p>
                 </div>
               </div>

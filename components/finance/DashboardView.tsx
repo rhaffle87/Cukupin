@@ -437,7 +437,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
 
         <div className="relative z-10 max-w-[500px]">
           <p className="text-[11px] font-bold tracking-widest text-[#B9C6BD] uppercase">
-            {monthLabel().toUpperCase()} · {activeScope === 'business' ? 'BUKU KAS USAHA (80% UMKM)' : 'KAS PRIBADI (20% OWNER)'}
+            {monthLabel().toUpperCase()} · {activeScope === 'business' ? 'BUKU KAS USAHA (UMKM)' : 'KAS PRIBADI PEMILIK'}
           </p>
           <h1 className="mt-2.5 font-display text-[1.85rem] xs:text-[2.15rem] sm:text-4xl md:text-[2.35rem] lg:text-[2.6rem] font-bold leading-tight tracking-tight">
             Halo, {firstName}.<br />
@@ -533,7 +533,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3">
-        <div className="col-span-2 sm:col-span-1 animate-in slide-in-from-bottom-2 duration-500 delay-50 fill-mode-both">
+        <div className="col-span-2 sm:col-span-1 animate-in slide-in-from-bottom-2 duration-500 delay-75 fill-mode-both">
           <StatCard
             label={activeScope === 'business' ? 'Omzet Usaha' : 'Pemasukan'}
             featured
@@ -593,7 +593,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
         if (pendingBills.length === 0) return null
         const totalPending = pendingBills.reduce((s, b) => s + b.amount, 0)
         return (
-          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[18px] border border-amber-500/20 bg-amber-500/5 p-4 shadow-2xs animate-in slide-in-from-bottom-2 duration-500 delay-120">
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[18px] border border-amber-500/20 bg-amber-500/5 p-4 shadow-2xs animate-in slide-in-from-bottom-2 duration-500 delay-150">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-800">
                 <Receipt size={16} />
