@@ -76,7 +76,7 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
         toast.error(error.message)
       } else {
         toast.success('Password berhasil diperbarui! Mengarahkan ke dashboard...')
-        router.push('/dashboard')
+        window.location.assign('/dashboard')
       }
       return
     }
@@ -130,8 +130,7 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
         toast.info('Pendaftaran berhasil! Silakan periksa email kamu untuk tautan konfirmasi akun.')
       } else {
         toast.success(mode === 'login' ? 'Selamat datang kembali.' : 'Akun berhasil dibuat.')
-        router.refresh()
-        router.push('/dashboard')
+        window.location.assign('/dashboard')
       }
     }
   }

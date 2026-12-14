@@ -38,33 +38,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       return
     }
 
-    // Add a 1200ms timeout race to prevent hanging indefinitely on slow or paused Supabase instances
-    const timeoutPromise = new Promise<{ data: { user: null } }>((resolve) =>
-      setTimeout(() => resolve({ data: { user: null } }), 1200)
-    )
+    let cancelled = false
 
-    Promise.race([supabase.auth.getUser(), timeoutPromise])
-      .then(({ data }) => {
-        if (data?.user) {
-          setUser({ id: data.user.id, email: data.user.email })
+    const initAuth = async () => {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession()
+        if (cancelled) return
+
+        const sessionUser = sessionData?.session?.user
+        if (sessionUser) {
+          setUser({ id: sessionUser.id, email: sessionUser.email })
+          setChecking(false)
+        }
+
+        const { data: userData, error } = await supabase.auth.getUser()
+        if (cancelled) return
+
+        if (userData?.user) {
+          setUser({ id: userData.user.id, email: userData.user.email })
+          setChecking(false)
+        } else if (error && sessionUser) {
+          // Preserve cached session user when offline or Supabase auth check fails transiently
+          setChecking(false)
         } else if (isLocalhost && !isExplicitlyLoggedOut) {
-          // Allow seamless localhost development without blocking on Supabase auth
           setUser({ id: 'local-dev-user', email: 'developer@cukupin.local' })
-        } else {
+          setChecking(false)
+        } else if (!sessionUser || (userData && !userData.user && !error)) {
+          setUser(null)
+          setChecking(false)
           router.push('/auth/login')
         }
-        setChecking(false)
-      })
-      .catch(() => {
+      } catch {
+        if (cancelled) return
         if (isLocalhost && !isExplicitlyLoggedOut) {
           setUser({ id: 'local-dev-user', email: 'developer@cukupin.local' })
-        } else {
-          router.push('/auth/login')
         }
         setChecking(false)
-      })
+      }
+    }
+
+    initAuth()
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (cancelled) return
       if (session?.user) {
         setUser({ id: session.user.id, email: session.user.email })
       } else if (isLocalhost && !isExplicitlyLoggedOut) {
@@ -76,6 +92,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     })
 
     return () => {
+      cancelled = true
       listener.subscription.unsubscribe()
     }
   }, [supabase, router])

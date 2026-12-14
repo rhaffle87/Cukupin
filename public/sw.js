@@ -1,5 +1,5 @@
 // Cukupin™ PWA Service Worker (v1.1.0)
-const CACHE_NAME = 'cukupin-cache-v2';
+const CACHE_NAME = 'cukupin-cache-v3';
 const PRECACHE_ASSETS = ['/', '/manifest.webmanifest', '/icon.png', '/icon-192.png'];
 self.addEventListener('install', (event) => {
 	event.waitUntil(caches.open(CACHE_NAME).then((cache) => {
@@ -23,7 +23,27 @@ self.addEventListener('fetch', (event) => {
 	if (request.method !== 'GET' || request.url.includes('supabase.co') || request.url.includes('/auth/')) {
 		return;
 	}
-	// Stale-while-revalidate for static assets & pages
+	// Network-first for HTML page navigations (ensures middleware/auth cookies are respected)
+	if (request.mode === 'navigate') {
+		event.respondWith(
+			fetch(request)
+				.then((networkResponse) => {
+					if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+						const responseToCache = networkResponse.clone();
+						caches.open(CACHE_NAME).then((cache) => {
+							cache.put(request, responseToCache);
+						});
+					}
+					return networkResponse;
+				})
+				.catch(async () => {
+					return (await caches.match(request)) || (await caches.match('/'));
+				})
+		);
+		return;
+	}
+
+	// Stale-while-revalidate for static assets
 	event.respondWith(caches.match(request).then((cachedResponse) => {
 		const fetchPromise = fetch(request).then((networkResponse) => {
 			if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
@@ -33,13 +53,7 @@ self.addEventListener('fetch', (event) => {
 				});
 			}
 			return networkResponse;
-		}).catch(async () => {
-			// If offline and request is for a document, try cached route first then root
-			if (request.mode === 'navigate') {
-				return (await caches.match(request)) || (await caches.match('/'));
-			}
-			return cachedResponse;
-		});
+		}).catch(() => cachedResponse);
 		return cachedResponse || fetchPromise;
 	}));
 });
