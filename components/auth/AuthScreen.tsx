@@ -3,7 +3,7 @@ import { Brand } from '@/components/ui/Brand'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 
 interface AuthScreenProps {
   supabase: SupabaseClient | null
@@ -14,6 +14,7 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [isLocalhost, setIsLocalhost] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
@@ -80,8 +81,10 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
       return
     }
 
+    const cleanEmail = email.trim()
+
     if (mode === 'forgot') {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: `${window.location.origin}/auth/login`,
       })
       setBusy(false)
@@ -94,25 +97,40 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
       return
     }
 
-    const result = mode === 'login'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: selectedPlan ? { requested_plan: selectedPlan } : undefined,
-          },
-        })
+    let result
+    if (mode === 'login') {
+      result = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
+      if (
+        result.error &&
+        /invalid login credentials/i.test(result.error.message || '') &&
+        password !== password.trim()
+      ) {
+        result = await supabase.auth.signInWithPassword({ email: cleanEmail, password: password.trim() })
+      }
+    } else {
+      result = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: selectedPlan ? { requested_plan: selectedPlan } : undefined,
+        },
+      })
+    }
 
     setBusy(false)
 
     if (result.error) {
-      toast.error(result.error.message)
+      if (/invalid login credentials/i.test(result.error.message || '')) {
+        toast.error('Email atau password salah. Periksa huruf besar/kecil atau klik ikon mata untuk melihat password.')
+      } else {
+        toast.error(result.error.message)
+      }
     } else {
       if (mode === 'register' && !result.data?.session) {
         toast.info('Pendaftaran berhasil! Silakan periksa email kamu untuk tautan konfirmasi akun.')
       } else {
         toast.success(mode === 'login' ? 'Selamat datang kembali.' : 'Akun berhasil dibuat.')
+        router.refresh()
         router.push('/dashboard')
       }
     }
@@ -232,15 +250,25 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
                     </button>
                   )}
                 </span>
-                <input
-                  type="password"
-                  minLength={6}
-                  required
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Min. 6 karakter"
-                  className="w-full rounded-xl border border-line bg-card p-3.5 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    minLength={6}
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Min. 6 karakter"
+                    className="w-full rounded-xl border border-line bg-card p-3.5 pr-11 text-sm font-normal text-ink outline-none transition-all focus:border-blue focus:ring-4 focus:ring-blue/10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
               </label>
             )}
 
@@ -248,7 +276,7 @@ export function AuthScreen({ supabase }: AuthScreenProps) {
               <label className="flex flex-col gap-2 text-xs font-bold text-ink">
                 Konfirmasi Password Baru
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   minLength={6}
                   required
                   value={confirmNewPassword}
