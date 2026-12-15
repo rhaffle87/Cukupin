@@ -36,6 +36,55 @@ export function dailySeries(transactions: Transaction[], days = 30) {
   return result
 }
 
+export function dailySeriesByDateRange(
+  transactions: Transaction[],
+  startDate: string,
+  endDate: string,
+  maxDays = 366
+) {
+  const parseLocal = (str: string) => {
+    const parts = (str || '').split('-').map(Number)
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+    const d = new Date(parts[0], parts[1] - 1, parts[2])
+    d.setHours(0, 0, 0, 0)
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+
+  let start = parseLocal(startDate)
+  let end = parseLocal(endDate)
+  if (!start || !end) return []
+  if (start > end) {
+    const tmp = start
+    start = end
+    end = tmp
+  }
+
+  const byDate: Record<string, { income: number; expense: number }> = {}
+  for (const t of transactions) {
+    const key = t.transaction_date
+    if (!byDate[key]) byDate[key] = { income: 0, expense: 0 }
+    if (t.type === 'income') byDate[key].income += Number(t.amount)
+    else byDate[key].expense += Number(t.amount)
+  }
+
+  const fmt = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short' })
+  const result: { label: string; income: number; expense: number }[] = []
+  const cursor = new Date(start)
+  let count = 0
+  while (cursor <= end && count < maxDays) {
+    const key = isoDate(cursor)
+    const agg = byDate[key]
+    result.push({
+      label: fmt.format(cursor),
+      income: agg ? agg.income : 0,
+      expense: agg ? agg.expense : 0,
+    })
+    cursor.setDate(cursor.getDate() + 1)
+    count++
+  }
+  return result
+}
+
 export function categoryBreakdown(transactions: Transaction[]) {
   const grouped = transactions.filter(t => t.type === 'expense').reduce<Record<string, number>>((acc, t) => { acc[t.category] = (acc[t.category] || 0) + Number(t.amount); return acc }, {})
   return Object.entries(grouped).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)

@@ -7,6 +7,7 @@ import {
   monthBounds,
   totals,
   dailySeries,
+  dailySeriesByDateRange,
   categoryBreakdown,
   comparator,
   calculateDailySafeSpend,
@@ -392,6 +393,36 @@ describe('Finance Library Utility Functions', () => {
       expect(predictCategoryByScope('Bayar Gaji Barista', 'business')).toBe('Gaji Kru')
       expect(predictCategoryByScope('Makan siang bakso', 'personal')).toBe('Food')
       expect(predictCategoryByScope('Bensin motor', 'personal')).toBe('Transport')
+    })
+  })
+
+  describe('dailySeriesByDateRange', () => {
+    it('aggregates daily income and expense inclusively across a date range including empty days', () => {
+      const txs: Transaction[] = [
+        { id: '1', user_id: 'u1', type: 'income', category: 'Omzet Kasir', amount: 160000, transaction_date: '2026-08-01', description: 'Penjualan', note: null, scope: 'business', created_at: '' },
+        { id: '2', user_id: 'u1', type: 'expense', category: 'Bahan Baku (HPP)', amount: 270000, transaction_date: '2026-08-05', description: 'Belanja stok', note: null, scope: 'business', created_at: '' },
+        { id: '3', user_id: 'u1', type: 'income', category: 'Omzet Kasir', amount: 100000, transaction_date: '2026-08-05', description: 'Penjualan', note: null, scope: 'business', created_at: '' },
+        { id: '4', user_id: 'u1', type: 'income', category: 'Omzet Kasir', amount: 90000, transaction_date: '2026-08-06', description: 'Outside range', note: null, scope: 'business', created_at: '' },
+      ]
+      const res = dailySeriesByDateRange(txs, '2026-08-01', '2026-08-05')
+      expect(res).toHaveLength(5)
+      expect(res[0]).toMatchObject({ income: 160000, expense: 0 })
+      expect(res[1]).toMatchObject({ income: 0, expense: 0 })
+      expect(res[4]).toMatchObject({ income: 100000, expense: 270000 })
+    })
+
+    it('swaps start and end dates when startDate is after endDate', () => {
+      const txs: Transaction[] = [
+        { id: '1', user_id: 'u1', type: 'income', category: 'Omzet Kasir', amount: 70000, transaction_date: '2026-08-02', description: 'Penjualan', note: null, scope: 'business', created_at: '' },
+      ]
+      const res = dailySeriesByDateRange(txs, '2026-08-03', '2026-08-01')
+      expect(res).toHaveLength(3)
+      expect(res[1]).toMatchObject({ income: 70000, expense: 0 })
+    })
+
+    it('returns empty array for invalid date inputs', () => {
+      expect(dailySeriesByDateRange([], 'invalid', '2026-08-05')).toEqual([])
+      expect(dailySeriesByDateRange([], '', '')).toEqual([])
     })
   })
 })

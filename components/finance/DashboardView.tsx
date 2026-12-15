@@ -9,7 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { TransactionRow } from './TransactionRow'
 import { TransactionForm } from './TransactionForm'
-import { businessProfitMetrics, categoryBreakdown, currency, dailySeries, monthBounds, monthLabel, shortCurrency, totals, calculateDailySafeSpend } from '@/lib/finance'
+import { businessProfitMetrics, categoryBreakdown, currency, dailySeries, dailySeriesByDateRange, isoDate, monthBounds, monthLabel, shortCurrency, totals, calculateDailySafeSpend } from '@/lib/finance'
 import { isBillLoggedForPeriod } from '@/lib/recurringBillsWorker'
 import { enqueueOfflineAction } from '@/lib/offlineQueue'
 import { toast } from 'sonner'
@@ -335,12 +335,27 @@ interface DashboardViewProps {
   activeScope?: LedgerScope
 }
 
+function offsetIsoDate(daysAgo: number) {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - daysAgo)
+  return isoDate(d)
+}
+
 export function DashboardView({ data, user, supabase, activeScope = 'business' }: DashboardViewProps) {
   const [showWrapped, setShowWrapped] = useState(false)
-  const [barRange, setBarRange] = useState<'30d' | '7d'>('30d')
+  const [barRange, setBarRange] = useState<'30d' | '7d' | 'custom'>('30d')
+  const [chartStartDate, setChartStartDate] = useState(() => offsetIsoDate(29))
+  const [chartEndDate, setChartEndDate] = useState(() => offsetIsoDate(0))
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
   const [pendingDeleteTx, setPendingDeleteTx] = useState<Transaction | null>(null)
   const [isDeletingTx, setIsDeletingTx] = useState(false)
+
+  const handlePresetRange = (preset: '7d' | '30d') => {
+    setBarRange(preset)
+    setChartStartDate(offsetIsoDate(preset === '7d' ? 6 : 29))
+    setChartEndDate(offsetIsoDate(0))
+  }
 
   async function executeRemoveTx(t: Transaction) {
     setIsDeletingTx(true)
@@ -424,6 +439,13 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
       safeSpend: safe,
     }
   }, [data.transactions, activeScope])
+
+  const chartSeries = useMemo(() => {
+    if (barRange === 'custom') {
+      return dailySeriesByDateRange(data.transactions, chartStartDate, chartEndDate)
+    }
+    return barRange === '7d' ? series.slice(-7) : series
+  }, [barRange, data.transactions, chartStartDate, chartEndDate, series])
 
   if (data.loading) return <DashboardSkeleton />
 
@@ -621,38 +643,79 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
 
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(270px,0.85fr)]">
         <section className="flex flex-col min-h-[320px] rounded-[18px] border border-line bg-card p-5 shadow-[0_5px_20px_rgba(30,50,73,0.025)] md:min-h-[347px] md:p-6 animate-in slide-in-from-bottom-2 duration-500 delay-100 fill-mode-both">
-          <div className="mb-5 flex items-start justify-between gap-3 md:mb-6">
-            <div>
-              <Eyebrow>GRAFIK HARIAN</Eyebrow>
-              <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight">Pemasukan vs pengeluaran</h2>
+          <div className="mb-5 flex flex-col gap-3 md:mb-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <Eyebrow>GRAFIK HARIAN</Eyebrow>
+                <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight">Pemasukan vs pengeluaran</h2>
+              </div>
+              <div className="inline-flex items-center rounded-full border border-line bg-canvas/80 p-0.5 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => handlePresetRange('7d')}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-all cursor-pointer ${
+                    barRange === '7d' ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  7 hari
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePresetRange('30d')}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-all cursor-pointer ${
+                    barRange === '30d' ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  30 hari
+                </button>
+              </div>
             </div>
-            <div className="inline-flex items-center rounded-full border border-line bg-canvas/80 p-0.5 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setBarRange('7d')}
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-all ${
-                  barRange === '7d' ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink'
-                }`}
-              >
-                7 hari
-              </button>
-              <button
-                type="button"
-                onClick={() => setBarRange('30d')}
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-all ${
-                  barRange === '30d' ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink'
-                }`}
-              >
-                30 hari
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                <span>Mulai</span>
+                <input
+                  type="date"
+                  data-slot="chart-date"
+                  aria-label="Tanggal mulai grafik"
+                  value={chartStartDate}
+                  max={chartEndDate || undefined}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    if (!next) return
+                    setChartStartDate(next)
+                    if (chartEndDate && next > chartEndDate) setChartEndDate(next)
+                    setBarRange('custom')
+                  }}
+                  className="h-7 rounded-lg border border-line/80 bg-card px-2 text-[11px] font-semibold font-numeric tabular-nums text-ink outline-none transition-colors focus:border-green focus:ring-2 focus:ring-green/15 cursor-pointer"
+                />
+              </label>
+              <span className="text-[11px] font-medium text-muted">s/d</span>
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                <span>Akhir</span>
+                <input
+                  type="date"
+                  data-slot="chart-date"
+                  aria-label="Tanggal akhir grafik"
+                  value={chartEndDate}
+                  min={chartStartDate || undefined}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    if (!next) return
+                    setChartEndDate(next)
+                    if (chartStartDate && next < chartStartDate) setChartStartDate(next)
+                    setBarRange('custom')
+                  }}
+                  className="h-7 rounded-lg border border-line/80 bg-card px-2 text-[11px] font-semibold font-numeric tabular-nums text-ink outline-none transition-colors focus:border-green focus:ring-2 focus:ring-green/15 cursor-pointer"
+                />
+              </label>
             </div>
           </div>
-          {series.some(s => s.income > 0 || s.expense > 0) ? (
+          {chartSeries.some(s => s.income > 0 || s.expense > 0) ? (
             <div className="flex-1 w-full min-h-[260px] h-[260px] lg:h-auto">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={barRange === '7d' ? series.slice(-7) : series}
-                  barGap={barRange === '7d' ? 4 : 2}
+                  data={chartSeries}
+                  barGap={chartSeries.length <= 10 ? 4 : 2}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid vertical={false} stroke="#E8E7E0" strokeDasharray="3 3" />
@@ -660,7 +723,7 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
                     dataKey="label"
                     tickLine={false}
                     axisLine={false}
-                    interval={barRange === '7d' ? 0 : 5}
+                    interval={chartSeries.length <= 8 ? 0 : Math.max(1, Math.floor(chartSeries.length / 6))}
                     tick={{ fill: '#829087', fontSize: 10 }}
                   />
                   <YAxis
@@ -685,14 +748,14 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
                     name="Pemasukan"
                     fill="#3E8F68"
                     radius={[4, 4, 0, 0]}
-                    maxBarSize={barRange === '7d' ? 24 : 14}
+                    maxBarSize={chartSeries.length <= 10 ? 24 : chartSeries.length <= 20 ? 18 : 14}
                   />
                   <Bar
                     dataKey="expense"
                     name="Pengeluaran"
                     fill="#D98362"
                     radius={[4, 4, 0, 0]}
-                    maxBarSize={barRange === '7d' ? 24 : 14}
+                    maxBarSize={chartSeries.length <= 10 ? 24 : chartSeries.length <= 20 ? 18 : 14}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -702,7 +765,11 @@ export function DashboardView({ data, user, supabase, activeScope = 'business' }
               <EmptyState
                 icon={BarChart3}
                 title="Belum ada data grafik"
-                body="Catat pemasukan atau pengeluaranmu dulu yuk buat lihat grafiknya."
+                body={
+                  barRange === 'custom'
+                    ? 'Tidak ada transaksi pada rentang tanggal yang dipilih.'
+                    : 'Catat pemasukan atau pengeluaranmu dulu yuk buat lihat grafiknya.'
+                }
                 action={
                   <Link href="/transactions" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EFF3F0] px-4 py-2.5 text-[11px] font-bold text-green transition-transform hover:scale-[0.98]">
                     <Plus size={15} /> Tambah catatan
